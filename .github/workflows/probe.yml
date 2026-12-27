@@ -22,7 +22,8 @@ jobs:
 
       - name: Download Blender 4.5.18 LTS
         run: |
-          mkdir -p /workspace/tools /workspace/cage-chaos
+          sudo mkdir -p /workspace/tools /workspace/cage-chaos
+          sudo chown -R "$USER":"$USER" /workspace
           curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
           tar -xf /tmp/blender.tar.xz -C /tmp
           mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
