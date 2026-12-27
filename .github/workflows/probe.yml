@@ -53,6 +53,7 @@ jobs:
           sc.render.image_settings.file_format='PNG'
           sc.frame_set(1)
           sc.render.filepath='/workspace/cage-chaos/work/probe/probe_{tag}.png'
+          bpy.ops.render.render(write_still=True)
           """
               p = "/tmp/probe_{}.py".format(tag)
               open(p, "w").write(py)
