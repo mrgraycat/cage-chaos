@@ -22,12 +22,14 @@ jobs:
 
       - name: Download Blender 4.5.18 LTS
         run: |
-          sudo mkdir -p /workspace/tools /workspace/cage-chaos
+          sudo mkdir -p /workspace/tools
           sudo chown -R "$USER":"$USER" /workspace
+          rm -rf /workspace/cage-chaos
+          ln -s "$GITHUB_WORKSPACE" /workspace/cage-chaos
           curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
           tar -xf /tmp/blender.tar.xz -C /tmp
           mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
-          ln -sfn "$GITHUB_WORKSPACE" /workspace/cage-chaos
+          ls -ld /workspace/cage-chaos
           /workspace/tools/blender/blender --version
 
       - name: Probe EEVEE Next headless render
