@@ -42,15 +42,15 @@ jobs:
           master = "/workspace/cage-chaos/templates/cage_chaos_master.blend"
           for tag, rx, ry, samples in [("full", 1080, 1920, 16), ("half", 540, 960, 16)]:
               py = f"""
-import bpy
-sc=bpy.context.scene
-sc.render.engine='BLENDER_EEVEE_NEXT'
-sc.render.resolution_x={rx}; sc.render.resolution_y={ry}; sc.render.resolution_percentage=100
-sc.eevee.taa_render_samples={samples}
-sc.render.image_settings.file_format='PNG'
-sc.frame_set(1)
-sc.render.filepath='/workspace/cage-chaos/work/probe/probe_{tag}.png'
-"""
+          import bpy
+          sc=bpy.context.scene
+          sc.render.engine='BLENDER_EEVEE_NEXT'
+          sc.render.resolution_x={rx}; sc.render.resolution_y={ry}; sc.render.resolution_percentage=100
+          sc.eevee.taa_render_samples={samples}
+          sc.render.image_settings.file_format='PNG'
+          sc.frame_set(1)
+          sc.render.filepath='/workspace/cage-chaos/work/probe/probe_{tag}.png'
+          """
               p = "/tmp/probe_{}.py".format(tag)
               open(p, "w").write(py)
               t = time.time()
