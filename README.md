@@ -1,0 +1,290 @@
+# Cage Chaos — Production Playbook (for Ben & Freemilk)
+
+Vertical **"Crazy 10 facts"** shorts (~60 s) starring **Hamedes**, a cute stylized 3D hamster who lives in one locked cage and delivers every fact in his locked Butcher-style voice. This repo holds everything needed so both of us make 100% consistent episodes.
+
+Locked brief: [`PRODUCTION_BRIEF.md`](PRODUCTION_BRIEF.md)
+
+---
+
+## 1. What's in the repo
+
+| Path | What it is |
+|---|---|
+| `rigs/hamedes.blend` | Locked Hamedes character rig (collection `Hamedes`: `Hamedes_Rig` + `Hamedes_Body`) |
+| `sets/cage.blend` | Modular collision cage set, lighting, cameras (no hamster) |
+| `templates/cage_chaos_master.blend` | **Master template**: Hamedes + cage + lighting + cameras + locked Soft Body, unbaked. Duplicate this per episode. |
+| `scripts/build_hamedes.py` | Rebuilds the Hamedes rig from scratch (do not run unless you mean to overwrite the rig) |
+| `scripts/hamedes_poses.py` | The 4 locked expressions |
+| `scripts/softbody_reactions.py` | Soft Body setup/bake + reusable reaction & prop-interaction library |
+| `scripts/build_cage.py` | Rebuilds `sets/cage.blend` |
+| `scripts/build_master_template.py` | Rebuilds `templates/cage_chaos_master.blend` from the cage + rig |
+| `scripts/render_previews.py` | Renders the cage master preview and the reactions sheet |
+| `voice/` | Locked Butcher voice reference, config, and `generate_voice.py` |
+| `previews/` | Locked reference sheets + cage previews |
+| `episodes/` | One folder per episode (created by you, e.g. `episodes/ep01_black_holes/`) |
+
+---
+
+## 2. Install Blender 4.5 LTS
+
+1. Download **Blender 4.5 LTS** (4.5.18 or newer 4.5.x) from <https://www.blender.org/download/lts/4-5/>.
+2. Rendering uses **EEVEE Next** (`BLENDER_EEVEE_NEXT`), which works on Windows, Linux and macOS. No GPU is required, but a GPU is faster.
+3. Check the version:
+   ```bash
+   blender --version
+   ```
+   On this Linux box Blender lives at `/workspace/tools/blender/blender`.
+
+Locked output spec (already set in the master): **1080×1920**, **30 fps**, EEVEE Next, PNG frames.
+
+Headless render of an episode file:
+```bash
+blender -b episodes/ep01_black_holes/ep01.blend -o //render/frame_#### -F PNG -s 1 -e 1800 -a
+```
+Headless Python (animation / baking):
+```bash
+blender -b episodes/ep01_black_holes/ep01.blend -P episodes/ep01_black_holes/animate.py
+```
+
+---
+
+## 3. Start a new episode (always duplicate the master)
+
+Never edit `templates/cage_chaos_master.blend` directly.
+
+```bash
+mkdir -p episodes/ep01_black_holes
+cp templates/cage_chaos_master.blend episodes/ep01_black_holes/ep01.blend
+```
+
+The master opens at frame 1, cute neutral, Soft Body **unbaked**, frames 1–1800 (60 s at 30 fps), active camera `Cage_Camera`.
+
+Episode structure (~60 s, 10 facts):
+
+| Time | Beat |
+|---|---|
+| 0–3 s | Hook: Hamedes already mid-reaction, bold topic text |
+| 3–55 s | 10 facts, ~5–6 s each: fact text appears, Butcher line, one clear soft-body reaction on the punch |
+| 55–60 s | Landing / loop point, final Butcher line |
+
+---
+
+## 4. Expressions — `scripts/hamedes_poses.py`
+
+Four locked expressions (see `previews/hamedes_expressions.png`):
+
+| Name | Look |
+|---|---|
+| `neutral` | Cute Neutral (default) |
+| `glare` | Butcher Glare |
+| `chaotic` | Chaotic / Unhinged |
+| `stupid` | Stupid / Blank |
+
+```python
+import sys; sys.path.insert(0, "/path/to/cage-chaos/scripts")
+import hamedes_poses as P
+P.apply_expression("glare")
+P.set_mouth("mouth_shock_o")   # mouth_neutral | mouth_deadpan | mouth_open_dumb | mouth_manic_grin | mouth_shock_o
+```
+
+For animation, prefer `R.key_expression_hold(name, frame)` from the reaction library: it keys only the face bones and mouth shape keys, so it never wipes body motion.
+
+---
+
+## 5. Reactions & prop interactions — `scripts/softbody_reactions.py`
+
+```python
+import sys, bpy
+sys.path.insert(0, "/path/to/cage-chaos/scripts")
+import softbody_reactions as R
+
+arm, body = R.get_rig(), R.get_body()
+R.configure_softbody(body)            # locked settings, unbaked
+R.idle_alive_bob(arm, 1, 1800)        # continuous light breathing / weight shift for the whole video
+R.key_expression_hold("neutral", 1)
+
+R.squash_slam(arm, body, 150)        # pancake squash + jiggle (shocking fact), impact on frame 150
+R.stretch_pop(arm, body, 320)        # upward hop + stretch, chaotic
+R.flop_side(arm, body, 480)          # sideways flop onto bedding, stupid
+R.jiggle_shake(arm, body, 650)       # rapid shake, Butcher glare
+R.bar_slam(arm, body, 820, side="left")
+
+# interactive props
+R.run_wheel(arm, bpy.data.objects["Wheel_Spin_Pivot"], 980, 1100)              # steps into the wheel and runs
+R.run_wheel(arm, bpy.data.objects["Wheel_Spin_Pivot"], 980, 1100, chaos=True)  # frantic spin-out
+R.wheel_chaos(arm, bpy.data.objects["Wheel_Spin_Pivot"], 980, 1100)            # in-place frantic wheel beat
+R.drink_water(arm, 1160)             # walks under the sipper, head up, bobbing sips
+R.dig_bedding(arm, 1320)             # head-down digging, tufts kicked up
+R.eat_from_bowl(arm, 1440)           # walks to the food bowl and munches
+R.climb_bars(arm, 1560, side="back") # grabs and climbs the bars ("back" | "left" | "right")
+R.open_door_escape(arm, bpy.data.objects["Cage_Door_Pivot"], 1640)  # door opens, climbs, squeezes out
+
+R.bake_softbody(body, 1, 1800)
+```
+
+Rules:
+- Call `idle_alive_bob` first for the whole timeline, then add reactions. Reactions return to rest, so they chain in any order, and the idle keeps him gently alive between punchlines.
+- Reactions key motion bones (`root`, `pelvis`, `belly`, `chest`). Travel to props keys the **rig object** location. Expressions key face bones only.
+- Frame numbers are 30 fps scene frames.
+
+---
+
+## 6. Interactive props & pivots
+
+Every prop has a clean pivot/root empty. Animate the pivot, not the mesh.
+
+| Pivot / object | Collection | How to animate | Interaction helper |
+|---|---|---|---|
+| `Wheel_Spin_Pivot` | `Cage_Wheel` | Rotate **local Y** to spin the running drum. Low floor stand, back-left, open front, real drum depth so Hamedes stands inside on the track. Marker `Wheel_Run_Spot`. | `run_wheel`, `wheel_chaos` |
+| `WaterBottle_Root` | `Cage_WaterBottle` | Origin at bottle centre; move/rotate to wobble the bottle. Lowered on the back-right bars so the sipper tip (~z 0.83) is reachable when he stretches up. Marker `Water_Drink_Spot`. | `drink_water` |
+| `Bedding_Tufts` | `Cage_Bedding` | Parent of loose clumps `Bedding_Tuft_01` … `Bedding_Tuft_10` and `Bedding_Mound`. Keyframe the children to fly/kick. | `dig_bedding` |
+| `Cage_Door_Pivot` | `Cage_Door` | Rotate **local Z**: 0 = closed, **+105° = open outward**. Hinged door in the right side wall, so the front camera view stays clean. Marker `Door_Escape_Spot` outside. | `open_door_escape` |
+| `FoodBowl_Root` | `Cage_FoodBowl` | Origin at bowl base, front-right bedding. | `eat_from_bowl` |
+| `PropSlot_Center`, `PropSlot_Left`, `PropSlot_Right` | `Cage_PropSlots` | Drop episode props here (parent the prop to the empty). | — |
+| `Hamedes_Home` | `Cage_PropSlots` | Hamedes's default spot (origin). | — |
+
+Collections you can toggle per episode: `Cage_Base`, `Cage_Bedding`, `Cage_Bars`, `Cage_Wheel`, `Cage_WaterBottle`, `Cage_Door`, `Cage_FoodBowl`, `Cage_PropSlots`, `Cage_Collision`, `Cage_Lighting`, `Cage_Cameras`, `Hamedes`.
+
+Cameras: `Cage_Camera` (locked main 9:16 framing, upper area kept for bold fact text, Hamedes front and centre in the lower/middle) and `Cage_Camera_Close` (optional punchline push).
+
+---
+
+## 7. Soft Body settings (locked)
+
+Set by `R.configure_softbody()`. Modifier order on `Hamedes_Body`: **Armature → Softbody → Subdivision**.
+
+| Setting | Value |
+|---|---|
+| Goal | On, vertex group `SoftBody_Goal`, Goal Strength (`goal_default`) **0.55**, Goal Stiffness 0.55 |
+| Edges | Stiffness (`pull`/`push`) **0.55**, Damping **1.2**, Bending (`bend`) **0.35**, Plasticity 0 |
+| Friction | 0.9 |
+| Mass | 0.9 |
+| Collision | On, against the hidden low-poly proxies only |
+| Self Collision | **Off** (it made bakes ~7× slower; turn on only for a special shot) |
+| Solver | Min steps 4, Max steps 100, Error limit 0.1 |
+
+`SoftBody_Goal` weights (see `previews/hamedes_softbody_test.png`):
+- Firm (blue): head / face / eyes / lids / brows 0.94–0.95, ears 0.95, front paws 0.94, back feet 0.96
+- Squishy (coral): chubby belly / mid-body 0.32–0.44; underside ~0.70; tail 0.60
+
+**Collision:** only the six hidden simple boxes in `Cage_Collision` have Collision enabled (`CageCol_Floor`, `CageCol_Back`, `CageCol_Left`, `CageCol_Right`, `CageCol_Front`, `CageCol_Roof`, thickness 0.02). The detailed bars, bedding, tray, wheel, bottle and door have no collision, which keeps bakes fast. `open_door_escape` switches off `CageCol_Right` so he can pass through the doorway.
+
+For extra chaos, temporarily lower Goal Strength / Edge Stiffness and key them back:
+```python
+R.set_chaos(body, frame=140, goal=0.35, stiffness=0.4)
+R.set_chaos(body, frame=170, goal=0.55, stiffness=0.55)
+```
+
+### Baking cleanly
+1. Finish all keyframes first.
+2. `R.bake_softbody(body, 1, 1800)` frees any old bake, steps forward and bakes. Or in the UI: select `Hamedes_Body` → Physics Properties → Soft Body → Cache → **Bake**.
+3. Soft Body only evaluates forward. If you scrub backwards or jump frames on an unbaked sim, you see the undeformed pose. Always bake before rendering.
+4. After changing any keyframe or setting, free the bake and bake again (`R.free_bake(body)`).
+5. Speed reference on the production box: ~7 s per 30 frames without self collision.
+6. Save the episode file with the bake if you want to re-render without re-simulating; keep the master itself unbaked.
+
+---
+
+## 8. Voice — `voice/generate_voice.py`
+
+```
+voice/
+  hamedes-butcher-ref.wav   locked reference clip (copy of Ben's Butcher reference; never modify)
+  voice_config.json         locked settings
+  generate_voice.py         Chatterbox TTS generator -> 44.1 kHz mono WAV
+  lines_example.json        example input
+```
+
+Locked settings: `exaggeration=0.62`, `cfg_weight=0.72`, `temperature=0.65`, seed 21, target median F0 **162–182 Hz**, no pitch shift, **no atempo**, output 44.1 kHz mono 16-bit WAV.
+
+Install (once) in a Python 3.11 environment:
+```bash
+python3 -m venv .venv
+.venv/bin/pip install chatterbox-tts soundfile librosa
+```
+
+Write the episode lines to JSON:
+```json
+{"lines": [
+  {"name": "hook", "text": "Oi, listen here. Ten facts, and every one of 'em is proper diabolical."},
+  {"name": "fact01", "text": "Fact one, mate. ..."}
+]}
+```
+
+Generate:
+```bash
+.venv/bin/python voice/generate_voice.py episodes/ep01_black_holes/lines.json --out episodes/ep01_black_holes/voice
+```
+The script prints each line's median F0 and warns if it is outside 162–182 Hz; re-roll that line with a different `seed`.
+
+---
+
+## 9. On-screen text, SFX and final export
+
+- **Bold 10-facts text** in the upper safe area (top ~30% of the frame), one fact at a time, big bold sans-serif with a dark outline. Keep it clear of Hamedes's face.
+- **Audio:** dry Butcher voice, **no music**, only light punchline SFX (boing, thud, squeak, wheel whir) timed to reactions.
+- Put frames, voice and SFX together and export H.264/AAC at **-16 LUFS**:
+```bash
+ffmpeg -y -framerate 30 -i episodes/ep01_black_holes/render/frame_%04d.png \
+  -i episodes/ep01_black_holes/audio/mix.wav \
+  -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
+  -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 \
+  -c:a aac -b:a 192k -ar 44100 -shortest -movflags +faststart \
+  episodes/ep01_black_holes/ep01_final.mp4
+```
+Check loudness:
+```bash
+ffmpeg -i episodes/ep01_black_holes/ep01_final.mp4 -af loudnorm=I=-16:TP=-1.5:print_format=summary -f null -
+```
+
+---
+
+## 10. Hamedes Personality, Accent & Writing Style Guide
+
+- **Who he is:** real name **Hamedes**. His owner calls him ridiculous nicknames like **Hamercules**, **Hamonculus**, **Hamdaddy**.
+- **Running gag — invent new "Ham-" nicknames.** Fresh, ridiculous Ham- nicknames are a signature joke. Keep inventing new ones for every video, beyond the classics, e.g. **Hamageddon, Hamborghini, Hamurai, Hamsteroid, Ham Solo, Hamlet**, Hamsterdam, Hamlock Holmes, Abraham Hamincoln…
+- **Demeanor:** dry, swaggering, blunt, witty, unsoftened **Butcher-style** attitude with a **Cockney-tinged** accent. Signature words: *"mate"*, *"bloody"*, *"proper"*, *"bollocks"*, *"diabolical"*, *"sunshine"*, *"oi"*, *"listen here"*, *"ya"*.
+- **Rhythm:** short, punchy **5–6 second** fact deliveries with a sharp comedic bite. Setup, fact, sting.
+- **Original character:** inspired by that demeanor and cadence only. Never soften him into a generic cute cartoon hamster, and keep scripts original with **no references to The Boys**.
+- **Real facts only:** every fact must be true and traceable to a source. The comedy comes from delivery and reactions, not made-up facts.
+
+Example 10-facts lines (match this rhythm and delivery):
+
+1. *"Oi, listen here, sunshine. Fact one: a day on Venus is longer than a bloody year on Venus. Think about that while ya sit there."*
+2. *"Fact four, mate. Wombats poop cubes. Actual cubes. Nature's proper diabolical, innit?"*
+3. *"Right, fact seven. Sharks existed before trees. Before. Trees. Let that sink in, ya walnut."*
+4. *"Fact ten, and this one's bollocks-level mad: honey found in ancient tombs is still edible. Meanwhile my sunflower seeds go stale by Tuesday."*
+
+---
+
+## 11. Consistency checklist (every episode)
+
+- [ ] Started from a fresh duplicate of `templates/cage_chaos_master.blend`
+- [ ] Hamedes matches `previews/hamedes_turnaround.png` and only uses the 4 locked expressions (`previews/hamedes_expressions.png`)
+- [ ] Same cage, same `Cage_Lighting`, same `Cage_Camera` framing; upper area left for bold fact text
+- [ ] 1080×1920, 30 fps, EEVEE Next
+- [ ] Soft Body settings match section 7; baked before rendering; no explosions or clipping through the tray/walls
+- [ ] `idle_alive_bob` running so he never goes stiff; one clear reaction on each fact's punch
+- [ ] Props animated through their pivots (`Wheel_Spin_Pivot`, `WaterBottle_Root`, `Bedding_Tufts`, `Cage_Door_Pivot`, `FoodBowl_Root`)
+- [ ] Every line in the locked Butcher voice (section 8) and written in his style (section 10)
+- [ ] Bold fact text, no music, light punchline SFX, final export H.264/AAC at -16 LUFS
+- [ ] ~60 s, strong hook in the first 3 seconds
+
+---
+
+## 12. Rebuilding assets
+
+```bash
+blender -b --factory-startup -P scripts/build_cage.py             # -> sets/cage.blend
+blender -b --factory-startup -P scripts/build_master_template.py  # -> templates/cage_chaos_master.blend
+blender -b --factory-startup -P scripts/render_previews.py        # -> previews/cage_master_preview.png + panels
+python3 scripts/compose_reactions_sheet.py                        # -> previews/cage_reactions_sheet.png
+```
+
+---
+
+## Episode 1 Script & Ready-to-Publish Exports
+
+- **First episode script:** `episodes/ep01_ai_facts_script.json` (*10 Crazy Facts About AI Doing Things It Shouldn't*, featuring the **Hamageddon** nickname gag, `dig_bedding` and `drink_water` prop beats, explicit expression tags, and 60-second vertical pacing).
+- **Where to drop finished videos:** `exports/ready-to-publish/` — follow `exports/ready-to-publish/README.md` for the exact TikTok / YouTube Shorts FFmpeg encoding command (`1080x1920`, `30 fps`, H.264 `yuv420p`, `-crf 20`, AAC `44100 Hz`, `-16 LUFS`, `-movflags +faststart`, under 50 MB so `git push` works cleanly).
+- **Strict separation rule:** This repository is 100% standalone. Never mix assets, scripts, voices, or commits with `Frog-Swamp` or `swampbossfrog`.

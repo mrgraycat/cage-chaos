@@ -1,0 +1,37 @@
+{
+  "character": "Hamedes",
+  "series": "Cage Chaos",
+  "real_name": "Hamedes",
+  "owner_nicknames": [
+    "Hamercules",
+    "Hamonculus",
+    "Hamdaddy"
+  ],
+  "nickname_gag": "Invent fresh ridiculous Ham- nicknames per video (e.g. Hamageddon, Hamborghini, Hamurai, Hamsteroid, Ham Solo, Hamlet).",
+  "personality": "Dry, swaggering, blunt, witty, unsoftened Butcher-style demeanor with a Cockney-tinged accent. Original character inspired by that demeanor and cadence; no references to The Boys.",
+  "engine": "ChatterboxTTS (Resemble AI), CPU",
+  "reference_clip": "hamedes-butcher-ref.wav",
+  "reference_note": "Copy of Ben's locked Butcher-style reference clip (mono 44.1 kHz 16-bit PCM, 12.92 s). Do not modify.",
+  "chatterbox": {
+    "audio_prompt_path": "hamedes-butcher-ref.wav",
+    "exaggeration": 0.62,
+    "cfg_weight": 0.72,
+    "temperature": 0.65,
+    "seed": 21
+  },
+  "target_median_f0_hz": [
+    162,
+    182
+  ],
+  "pitch_shift": "none",
+  "atempo": "none (never time-stretch the voice)",
+  "output": {
+    "format": "WAV PCM 16-bit",
+    "sample_rate": 44100,
+    "channels": 1
+  },
+  "polish": {
+    "chain": "highpass=f=85, equalizer=f=3100:t=q:w=1.1:g=1.8, light compression, loudness matched at mix stage to -16 LUFS",
+    "mix": "dry voice, no music, light punchline SFX only"
+  }
+}
