@@ -1,6 +1,6 @@
 {
   "character": "Hamedes",
-  "running_gag": "Only Hamedes actually knows his real name. Benny and everyone else constantly call him the wrong name (rotate through a fresh wrong name from wrong_names_pool each episode), and Hamedes ALWAYS fires back with a cheeky Butcher-style snark comeback (e.g., calling Benny a bloody imbecile or an absolute muppet).",
+  "running_gag": "Only Hamedes actually knows his real name. In EVERY episode, Benny calls Hamedes TWO completely different wrong names at two separate moments (never repeating the same wrong name twice in a video or back-to-back across episodes), progressively pissing Hamedes off more each time. Hamedes has zero chill and fires back harder with a cheeky Butcher-style roast each time, while Benny and Lorenza stay oblivious and Barkimedes is the ONLY one who actually understands Hamedes (reacting with barks and exaggerated expressions only, never talking).",
   "classics_already_used": [
     "Hamercules",
     "Hamonculus",
@@ -35,5 +35,7 @@
     "Hamedes, mate\u2014how hard is it, ya absolute muppet?",
     "Oi, it's Hamedes, you daft pillock!",
     "Say Hamedes one time, Benny, I dare ya, ya mug!"
-  ]
+  ],
+  "two_different_wrong_names_per_episode": true,
+  "never_repeat_a_wrong_name": true
 }

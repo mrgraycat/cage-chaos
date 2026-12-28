@@ -1,0 +1,95 @@
+{
+  "fps": 30,
+  "sr": 44100,
+  "total_duration_s": 18.092,
+  "total_frames": 543,
+  "citation": {
+    "text": "Source: Apollo Research (2024)",
+    "start_s": 0.15,
+    "end_s": 11.227
+  },
+  "beats": {
+    "beat1": {
+      "start_s": 0.0,
+      "end_s": 7.2,
+      "start_frame": 1,
+      "end_frame": 216,
+      "voice_start_s": 0.2,
+      "voice_start_frame": 7,
+      "voice_path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/voice/beat1_hamedes.wav",
+      "voice_duration_s": 6.82
+    },
+    "beat2": {
+      "start_s": 7.2,
+      "end_s": 11.227,
+      "start_frame": 217,
+      "end_frame": 337,
+      "cut_to_low_frame": 273,
+      "voice_start_s": 7.45,
+      "voice_start_frame": 225,
+      "voice_path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/voice/beat2_hamedes.wav",
+      "voice_duration_s": 3.577
+    },
+    "beat3": {
+      "start_s": 11.227,
+      "end_s": 14.206,
+      "start_frame": 338,
+      "end_frame": 426,
+      "voice_start_s": 11.407,
+      "voice_start_frame": 343,
+      "voice_path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/voice/beat3_benny.wav",
+      "voice_duration_s": 2.339,
+      "bark_s": 13.786,
+      "bark_frame": 415
+    },
+    "beat4": {
+      "start_s": 14.206,
+      "end_s": 18.092,
+      "start_frame": 427,
+      "end_frame": 543,
+      "cut_to_closeup_frame": 444,
+      "voice_start_s": 14.506,
+      "voice_start_frame": 436,
+      "voice_path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/voice/beat4_hamedes.wav",
+      "voice_duration_s": 3.236
+    }
+  },
+  "sfx_events": [
+    {
+      "name": "bar_rattle",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_bar_rattle.wav",
+      "time_s": 0.05,
+      "gain": 0.42
+    },
+    {
+      "name": "boing",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_boing.wav",
+      "time_s": 0.95,
+      "gain": 0.36
+    },
+    {
+      "name": "wheel_whirr",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_wheel_whirr.wav",
+      "time_s": 7.25,
+      "gain": 0.38
+    },
+    {
+      "name": "squish_thud",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_squish_thud.wav",
+      "time_s": 8.972,
+      "gain": 0.52
+    },
+    {
+      "name": "bark",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_bark.wav",
+      "time_s": 13.786,
+      "gain": 0.65
+    },
+    {
+      "name": "nut_crunch",
+      "path": "/workspace/cage-chaos/episodes/ref_10s_showcase/audio/sfx/sfx_nut_crunch.wav",
+      "time_s": 14.256,
+      "gain": 0.48
+    }
+  ]
+}

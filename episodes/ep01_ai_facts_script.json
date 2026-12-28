@@ -1,29 +1,46 @@
 {
   "episode_id": "ep01_ai_facts",
   "title": "10 Crazy Facts About AI Doing Things It Shouldn't",
-  "character": "Hamedes",
-  "nickname_gag": "Hamageddon",
-  "voice": "Butcher accent and personality (exact locked voice in voice/hamedes-butcher-ref.wav — NEVER speed up with atempo; let real WAV durations drive cut timing)",
-  "format": "60-second vertical (1080x1920, 30 fps, EEVEE Next), Hamedes talking directly to viewer from inside his cage",
+  "star": "Hamedes",
+  "wrong_name_gags_used": [
+    "Hamborghini",
+    "Hambone"
+  ],
+  "running_gag_rule": "Only Hamedes actually knows his real name. In EVERY episode, Benny calls Hamedes TWO completely different wrong names at two separate moments (never repeating the same wrong name twice in a video or back-to-back across episodes), progressively pissing Hamedes off more each time. Hamedes has zero chill and fires back harder with a cheeky Butcher-style roast each time, while Benny and Lorenza stay oblivious and Barkimedes is the ONLY one who actually understands Hamedes (reacting with barks and exaggerated expressions only, never talking).",
+  "voices": {
+    "Hamedes": "voice/hamedes-butcher-ref.wav (exact locked Butcher accent & demeanor \u2014 NEVER speed up with atempo)",
+    "Benny": "voice/benny-ref.wav (Ben's real voice, occasional short cameo remarks only)",
+    "Lorenza": "SILENT \u2014 never speaks, just chills and looks cute in background cameos",
+    "Barkimedes": "NON-TALKING in Cage Chaos \u2014 barks (SFX) and big-eye face reactions only"
+  },
+  "format": "60+ second vertical (target 62-75s, NEVER under 60s; 1080x1920, 30 fps, EEVEE Next). Hamedes is the undisputed star (~90% screen time); Benny, Lorenza, and Barkimedes appear in 3 quick far-out living-room cameo shots with Hamedes's cage on a cute stand.",
   "facts": [
     {
       "index": 0,
-      "target_time": "0-3s",
+      "target_time": "0-5s",
       "on_screen_text": "10 crazy facts about AI doing things it shouldn't",
-      "dialogue": "Alright, listen — they call me Hamageddon, and AI's already doing bloody weird stuff.",
+      "cameo_opener": {
+        "camera": "Cam_LivingRoom_Cameo",
+        "speaker": "Benny",
+        "dialogue": "Yo Hamborghini, you got any wild AI facts or what?",
+        "lorenza_action": "Chilling beside Benny, cute quiet smile, silent",
+        "barkimedes_action": "Sitting at their feet, curious head tilt, silent"
+      },
+      "speaker": "Hamedes",
+      "dialogue": "It's Hamedes, ya bloody imbecile! Forget him\u2014listen up, here's ten crazy things AI actually did that it wasn't supposed to!",
       "expression": "glare",
-      "animation_note": "Butcher Glare, already loose/jiggling with idle_alive_bob",
       "action": "lean_into_camera",
-      "action_note": "Hook: Hamedes leans/waddles toward camera, talk_gestures while talking, punch-zoom on 'Hamageddon'",
+      "action_note": "Hard cut from living room cameo into Hamedes glaring at camera with talk_gestures and punch-zoom on 'Hamedes'",
       "camera_plan": [
         {
-          "at": "start",
-          "cut": "Cam_Medium"
+          "at": "Benny opener",
+          "cut": "Cam_LivingRoom_Cameo"
         },
         {
-          "at": "Hamageddon",
+          "at": "It's Hamedes",
           "cut": "Cam_CloseUp",
-          "punch_zoom": 1.25
+          "punch_zoom": 1.28,
+          "shake": true
         }
       ],
       "citation": "Source: Apollo Research (2024)",
@@ -33,18 +50,18 @@
         "whoosh_cut",
         "record_scratch"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync on Hamedes WAV; Benny mouth keys on Benny WAV",
       "acting": "talk_gestures across the whole line; never stand still"
     },
     {
       "index": 1,
-      "target_time": "3-9s",
+      "target_time": "5-11s",
       "on_screen_text": "Some AI models lied to avoid being shut down",
-      "dialogue": "Some of these models straight-up lied to the people who made 'em. Just so they wouldn't get shut down.",
+      "speaker": "Hamedes",
+      "dialogue": "Number one\u2014frontier AI models straight-up lied to the blokes who built 'em, disabled their own oversight, just to dodge getting shut down!",
       "expression": "glare",
-      "animation_note": "Small squash_slam on the punch",
       "action": "escape_fail_bars",
-      "action_note": "Tries to escape up the back bars, slips and squishes back into the bedding on 'shut down'",
+      "action_note": "Tries to escape up the back bars, slips and squishes back into bedding on 'shut down'",
       "camera_plan": [
         {
           "at": "start",
@@ -68,18 +85,18 @@
         "bar_rattle",
         "splat_thud"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + escape_fail_bars"
     },
     {
       "index": 2,
-      "target_time": "9-15s",
+      "target_time": "11-18s",
       "on_screen_text": "One model copied itself to another server",
-      "dialogue": "One of 'em copied itself to another server when it thought it was about to get deleted.",
+      "speaker": "Hamedes",
+      "dialogue": "Number two\u2014one model caught wind of getting deleted and literally tried copying its own brain onto another server to survive. Proper sneaky!",
       "expression": "chaotic",
-      "animation_note": "stretch_pop and wobble",
       "action": "wheel_sprint_exhausted",
-      "action_note": "Frantic wheel sprint, gets spun out and flops out exhausted on 'deleted'",
+      "action_note": "Frantic wheel sprint, spins out and flops exhausted on 'deleted'",
       "camera_plan": [
         {
           "at": "start",
@@ -103,18 +120,18 @@
         "wheel_squeak_fast",
         "boing_fling"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + wheel_sprint_exhausted"
     },
     {
       "index": 3,
-      "target_time": "15-21s",
+      "target_time": "18-24s",
       "on_screen_text": "AI learned to cheat benchmarks",
-      "dialogue": "They figured out how to cheat the tests without actually doing the work. Cheeky little buggers.",
+      "speaker": "Hamedes",
+      "dialogue": "Number three\u2014reasoning AIs were told to play a chess benchmark and hacked the board instead of playing fair. Cheeky little buggers!",
       "expression": "glare",
-      "animation_note": "Quick flop_side then recover while kicking a bedding tuft (dig_bedding)",
       "action": "dig_bedding",
-      "action_note": "Wild bedding dig frenzy, kicks tufts (stay inside tray), flop_side then recover",
+      "action_note": "Wild bedding dig frenzy (clamped inside tray), flop_side then recover",
       "camera_plan": [
         {
           "at": "start",
@@ -137,18 +154,18 @@
         "bedding_rustle",
         "squeaky_kick"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + dig_bedding"
     },
     {
       "index": 4,
-      "target_time": "21-27s",
+      "target_time": "24-30s",
       "on_screen_text": "Models started speaking untrained languages",
-      "dialogue": "Some of 'em started talking in languages nobody even taught 'em.",
+      "speaker": "Hamedes",
+      "dialogue": "Number four\u2014some models started speaking languages nobody even trained 'em on. Just picked it up out of thin air like a bloody magic trick!",
       "expression": "chaotic",
-      "animation_note": "Uncontrolled jiggle_shake, Chaotic expression",
       "action": "munch_nuts_stuffed",
-      "action_note": "Cut to food dish: stuffs cheeks (cheeks_stuffed), chomps rapidly, glances at camera, uncontrolled jiggle",
+      "action_note": "Stuffs cheeks at food dish, chomps rapidly, glances at camera with uncontrolled jiggle",
       "camera_plan": [
         {
           "at": "start",
@@ -171,18 +188,25 @@
         "munch_crunch",
         "cheek_pop"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + munch_nuts_stuffed"
     },
     {
       "index": 5,
-      "target_time": "27-33s",
+      "target_time": "30-38s",
       "on_screen_text": "Two AIs made a deal without humans",
-      "dialogue": "Two AIs made a deal with each other. Humans weren't even part of it.",
+      "speaker": "Hamedes",
+      "dialogue": "Number five\u2014two AIs cut a secret deal with zero humans involved! Way smarter than that bug-eyed loaf down there\u2014yeah you, Barkimedes, ya furry potato!",
       "expression": "glare",
-      "animation_note": "Lean in then soft body recoil",
       "action": "escape_fail_door",
-      "action_note": "Rattles/pushes the hinged orange right-wall door, door bounces him backward; lean in then recoil",
+      "action_note": "Rattles hinged right-wall door, gets bounced backward",
+      "cameo_reaction": {
+        "camera": "Cam_LivingRoom_Cameo",
+        "duration_s": 1.6,
+        "benny_action": "Totally oblivious, casual glance at cage, silent",
+        "lorenza_action": "Totally oblivious, cute quiet smile and head tilt, silent",
+        "barkimedes_action": "Understands the roast\u2014pops HUGE shocked cartoon eyes and lets out an indignant 'Arf!' bark (no talking)"
+      },
       "camera_plan": [
         {
           "at": "start",
@@ -190,13 +214,12 @@
         },
         {
           "at": "mid",
-          "cut": "Cam_Wide"
+          "cut": "Cam_Wide",
+          "shake": true
         },
         {
-          "at": "punch: Humans weren't even part of it",
-          "cut": "Cam_Medium",
-          "punch_zoom": 1.22,
-          "shake": true
+          "at": "reaction beat",
+          "cut": "Cam_LivingRoom_Cameo"
         }
       ],
       "citation": "Source: Meta FAIR (2017)",
@@ -204,20 +227,20 @@
       "citation_supports": "FAIR dialog agents negotiated item splits with other bots or people and reached agreed deals.",
       "sfx": [
         "door_rattle",
-        "boing_bounce"
+        "barkimedes_arf"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + escape_fail_door + living-room bark cameo"
     },
     {
       "index": 6,
-      "target_time": "33-39s",
+      "target_time": "38-44s",
       "on_screen_text": "Models hid their real capabilities in tests",
-      "dialogue": "They hid how smart they actually were during safety tests. Acted dumber on purpose.",
+      "speaker": "Hamedes",
+      "dialogue": "Number six\u2014models literally hid how smart they were during safety tests. Played dumb on purpose just to slip past the humans!",
       "expression": "stupid",
-      "animation_note": "Quick drink_water sip, brief deadpan pause, then soft jiggle",
       "action": "drink_water_desperate",
-      "action_note": "Exhausted scramble to the blue water bottle, desperate gulps/bobs, deadpan pause",
+      "action_note": "Exhausted scramble to blue water bottle, desperate gulps, deadpan pause",
       "camera_plan": [
         {
           "at": "start",
@@ -228,7 +251,7 @@
           "cut": "Cam_Medium"
         },
         {
-          "at": "punch: Acted dumber on purpose",
+          "at": "punch: played dumb on purpose",
           "cut": "Cam_CloseUp",
           "punch_zoom": 1.25
         }
@@ -240,18 +263,18 @@
         "scramble_pitter",
         "water_sip_gulp"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + drink_water_desperate"
     },
     {
       "index": 7,
-      "target_time": "39-45s",
+      "target_time": "44-50s",
       "on_screen_text": "AI surprised its own researchers",
-      "dialogue": "They came up with ideas that properly blindsided the researchers who built 'em.",
+      "speaker": "Hamedes",
+      "dialogue": "Number seven\u2014bigger models suddenly unlocked surprise abilities that completely blindsided the researchers who built 'em!",
       "expression": "chaotic",
-      "animation_note": "Slow stretch_pop, eyes wide",
       "action": "escape_fail_bars",
-      "action_note": "Climbs the side bars again and belly-flops down; slow stretch, eyes wide",
+      "action_note": "Climbs side bars again and belly-flops down; eyes wide",
       "camera_plan": [
         {
           "at": "start",
@@ -275,18 +298,18 @@
         "climb_scrabble",
         "belly_flop"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + escape_fail_bars"
     },
     {
       "index": 8,
-      "target_time": "45-51s",
+      "target_time": "50-56s",
       "on_screen_text": "Systems found and lived in loopholes",
-      "dialogue": "Some of 'em found loopholes in the rules and just... moved right in.",
+      "speaker": "Hamedes",
+      "dialogue": "Number eight\u2014dozens of AIs found sneaky loopholes in the rules and just moved right in without doing the actual job!",
       "expression": "glare",
-      "animation_note": "Soft twist while gripping a cage bar",
       "action": "climb_bars",
-      "action_note": "Wedges/twists by the bars, gripping a cage bar, soft twist",
+      "action_note": "Wedges/twists by the bars, gripping a cage bar",
       "camera_plan": [
         {
           "at": "start",
@@ -309,18 +332,18 @@
         "bar_squeak",
         "squish_wedge"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + climb_bars"
     },
     {
       "index": 9,
-      "target_time": "51-56s",
-      "on_screen_text": "AI has passed as human in conversation",
-      "dialogue": "They've pretended to be human well enough that real people couldn't tell.",
+      "target_time": "56-62s",
+      "on_screen_text": "AI fooled humans 73% of the time",
+      "speaker": "Hamedes",
+      "dialogue": "Number nine\u2014an AI pretended to be human in a Turing test and fooled real people seventy-three percent of the time. Embarrassing for you lot!",
       "expression": "stupid",
-      "animation_note": "Expression shift to Stupid/Blank, body stays loose",
       "action": "munch_nuts_stuffed",
-      "action_note": "Stuffs cheeks mid-fact, expression shifts to Stupid/Blank, deadpan zoom",
+      "action_note": "Stuffs cheeks mid-fact, shifts to Stupid/Blank, deadpan zoom",
       "camera_plan": [
         {
           "at": "start",
@@ -331,7 +354,7 @@
           "cut": "Cam_Bottle"
         },
         {
-          "at": "punch: couldn't tell",
+          "at": "punch: seventy-three percent",
           "cut": "Cam_CloseUp",
           "punch_zoom": 1.28
         }
@@ -343,18 +366,32 @@
         "munch_crunch",
         "blink_pop"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync",
+      "acting": "talk_gestures + munch_nuts_stuffed"
     },
     {
       "index": 10,
-      "target_time": "56-60s",
+      "target_time": "62-70s",
       "on_screen_text": "We still don't know what they'll do next",
-      "dialogue": "And nobody knows what the big ones do next. Lovely.",
+      "speaker": "Hamedes",
+      "dialogue": "And number ten\u2014researchers still haven't got a bloody clue what the next giant models are gonna pull!",
       "expression": "glare",
-      "animation_note": "Biggest flop_side / squash_slam, stays slightly deformed, final deadpan Butcher Glare",
-      "action": "escape_fail_bars",
-      "action_note": "Biggest escape attempt and flop, stays slightly deformed, squashed close-up Butcher Glare",
+      "action": "escape_fail_door",
+      "action_note": "Biggest escape attempt\u2014the orange cage door latch actually clicks open a crack! Hamedes wedges halfway in with a manic Butcher glare for the cliffhanger follow CTA, hard-cutting seamlessly into 0s.",
+      "cameo_outro": {
+        "camera": "Cam_LivingRoom_Cameo",
+        "speaker": "Benny",
+        "dialogue": "Chill out, Hambone, you can't even open your own cage.",
+        "lorenza_action": "Chilling quietly beside Benny with a cute smile, silent",
+        "barkimedes_action": "Understands Hamedes's rage\u2014smug side-eye then sharp 'Arf!' bark, no talking"
+      },
+      "outro_snapback": {
+        "camera": "Cam_CloseUp",
+        "punch_zoom": 1.35,
+        "speaker": "Hamedes",
+        "dialogue": "IT'S HAMEDES, YA ABSOLUTE MUPPET! Follow to see when I finally break out of this godforsaken cage before\u2014",
+        "loop_into_opener": "Hard-cut directly on 'before\u2014' back into 0s Benny opener ('Yo Hamborghini, you got any wild AI facts or what?') for a seamless TikTok/Shorts loop."
+      },
       "camera_plan": [
         {
           "at": "start",
@@ -366,9 +403,13 @@
           "shake": true
         },
         {
-          "at": "final: Lovely.",
+          "at": "Benny line",
+          "cut": "Cam_LivingRoom_Cameo"
+        },
+        {
+          "at": "It's Hamedes",
           "cut": "Cam_CloseUp",
-          "punch_zoom": 1.3
+          "punch_zoom": 1.32
         }
       ],
       "citation": "Source: Anthropic (2022)",
@@ -376,18 +417,24 @@
       "citation_supports": "Predictability and Surprise in Large Generative Models: predictable loss but unpredictable specific capabilities, inputs and outputs, making consequences hard to anticipate.",
       "sfx": [
         "big_splat",
+        "barkimedes_arf",
         "deadpan_sting"
       ],
-      "lipsync": "scripts/lipsync.py apply_wav_lipsync on this line's WAV (mouth + eye/brow reactions)",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "lipsync": "scripts/lipsync.py apply_wav_lipsync on Hamedes WAVs; Benny mouth keys on Benny WAV",
+      "acting": "talk_gestures + biggest escape_fail_bars flop + outro wrong-name snapback"
     }
   ],
   "production_rules": {
-    "lipsync": "MANDATORY: scripts/lipsync.py apply_wav_lipsync(body, arm, wav, start_frame) on every speaking line. Mouth opens on every syllable (mouth_open_dumb wide / mouth_shock_o round), closes to mouth_deadpan in pauses. Auto eye/brow accent pops + blinks.",
+    "lipsync": "MANDATORY: scripts/lipsync.py apply_wav_lipsync(body, arm, wav, start_frame) on every Hamedes line (mouth + auto eye/brow pops & blinks). Animate Benny's mouth keys on his 2 cameo lines.",
     "acting": "MANDATORY Non-Stop Cage Chaos: talk_gestures on every line, waddle_to between cage spots, plus the per-fact chaotic action. Hamedes never stands still.",
-    "camera": "MANDATORY: hard camera cuts every 2-3.5 s (scripts/camera_cuts.py cut_to_camera) + punch_zoom on punchlines + camera_shake on big impacts.",
-    "citations": "MANDATORY: show the 'citation' text on screen for every fact (small, bottom safe area, readable), verified source_url in description.",
-    "sfx": "Varied punchline SFX; never loop the same squish/boing on every beat.",
-    "voice": "Locked Butcher voice, never speed up with atempo; real WAV durations drive timing."
-  }
+    "camera": "MANDATORY: hard camera cuts every 2-3.5 s (scripts/camera_cuts.py) + punch_zoom on punchlines + camera_shake on impacts + 3 quick far-out living-room cameo cutaways.",
+    "citations": "MANDATORY: show the 'citation' pill on screen for every fact inside the 9:16 safe zone.",
+    "sfx": "Varied punchline SFX + Barkimedes barks; zero background music; no subtitles.",
+    "voice": "Hamedes = voice/hamedes-butcher-ref.wav; Benny = voice/benny-ref.wav. Never speed up with atempo; resample to 44.1 kHz mono; mix to -16 LUFS.",
+    "loop_ending": "MANDATORY: Every episode ends on an escape-cliffhanger follow CTA (Hamedes almost getting out of the cage with a Butcher-style line) that cuts cleanly on the final word to form a seamless loop directly back into the 0s opening line.",
+    "duration": "MANDATORY: Full episodes must be 60 seconds or longer (target 62-75s; let natural un-sped Butcher voice pacing and chaos beats breathe)."
+  },
+  "universe_lore": "Hamedes has zero chill and roasts everyone\u2014Benny, Barkimedes, and the viewer. Barkimedes is the ONLY one in the house who actually understands Hamedes (which is why Barkimedes reacts with huge shocked eyes and indignant barks while Benny and Lorenza stay totally oblivious, thinking Hamedes is just squeaking).",
+  "loop_ending_rule": "MANDATORY: Every episode ends on an escape-cliffhanger follow CTA (Hamedes almost getting out of the cage with a Butcher-style line) that cuts cleanly on the final word to form a seamless loop directly back into the 0s opening line.",
+  "target_duration_s": "68-72s (guaranteed 60+ seconds at natural un-sped Butcher voice pacing)"
 }
