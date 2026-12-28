@@ -1,0 +1,227 @@
+{
+  "voice": [
+    {
+      "name": "hook",
+      "start_frame": 5,
+      "start_s": 0.167,
+      "dur_s": 6.28,
+      "peak": 0.567
+    },
+    {
+      "name": "fact01",
+      "start_frame": 198,
+      "start_s": 6.6,
+      "dur_s": 6.109,
+      "peak": 0.448
+    },
+    {
+      "name": "fact02",
+      "start_frame": 386,
+      "start_s": 12.867,
+      "dur_s": 5.32,
+      "peak": 0.401
+    },
+    {
+      "name": "fact03",
+      "start_frame": 550,
+      "start_s": 18.333,
+      "dur_s": 6.237,
+      "peak": 0.624
+    },
+    {
+      "name": "fact04",
+      "start_frame": 742,
+      "start_s": 24.733,
+      "dur_s": 4.296,
+      "peak": 0.46
+    },
+    {
+      "name": "fact05",
+      "start_frame": 875,
+      "start_s": 29.167,
+      "dur_s": 5.512,
+      "peak": 0.438
+    },
+    {
+      "name": "fact06",
+      "start_frame": 1045,
+      "start_s": 34.833,
+      "dur_s": 6.536,
+      "peak": 0.52
+    },
+    {
+      "name": "fact07",
+      "start_frame": 1246,
+      "start_s": 41.533,
+      "dur_s": 5.021,
+      "peak": 0.41
+    },
+    {
+      "name": "fact08",
+      "start_frame": 1401,
+      "start_s": 46.7,
+      "dur_s": 5.277,
+      "peak": 0.555
+    },
+    {
+      "name": "fact09",
+      "start_frame": 1564,
+      "start_s": 52.133,
+      "dur_s": 4.659,
+      "peak": 0.44
+    },
+    {
+      "name": "fact10",
+      "start_frame": 1708,
+      "start_s": 56.933,
+      "dur_s": 4.403,
+      "peak": 0.515
+    }
+  ],
+  "sfx": [
+    {
+      "beat": "hook",
+      "name": "squish",
+      "frame": 109,
+      "start_s": 3.6,
+      "gain": 0.3
+    },
+    {
+      "beat": "fact01",
+      "name": "thud",
+      "frame": 353,
+      "start_s": 11.733,
+      "gain": 0.75
+    },
+    {
+      "beat": "fact01",
+      "name": "squish",
+      "frame": 354,
+      "start_s": 11.767,
+      "gain": 0.55
+    },
+    {
+      "beat": "fact02",
+      "name": "pop",
+      "frame": 515,
+      "start_s": 17.133,
+      "gain": 0.55
+    },
+    {
+      "beat": "fact02",
+      "name": "boing",
+      "frame": 517,
+      "start_s": 17.2,
+      "gain": 0.65
+    },
+    {
+      "beat": "fact03",
+      "name": "thud",
+      "frame": 568,
+      "start_s": 18.9,
+      "gain": 0.55
+    },
+    {
+      "beat": "fact03",
+      "name": "rustle",
+      "frame": 701,
+      "start_s": 23.333,
+      "gain": 0.75
+    },
+    {
+      "beat": "fact04",
+      "name": "boing",
+      "frame": 835,
+      "start_s": 27.8,
+      "gain": 0.45
+    },
+    {
+      "beat": "fact04",
+      "name": "squish",
+      "frame": 838,
+      "start_s": 27.9,
+      "gain": 0.35
+    },
+    {
+      "beat": "fact05",
+      "name": "squish",
+      "frame": 1010,
+      "start_s": 33.633,
+      "gain": 0.65
+    },
+    {
+      "beat": "fact06",
+      "name": "sip",
+      "frame": 1069,
+      "start_s": 35.6,
+      "gain": 0.85
+    },
+    {
+      "beat": "fact06",
+      "name": "squish",
+      "frame": 1216,
+      "start_s": 40.5,
+      "gain": 0.35
+    },
+    {
+      "beat": "fact07",
+      "name": "boing",
+      "frame": 1354,
+      "start_s": 45.1,
+      "gain": 0.55
+    },
+    {
+      "beat": "fact07",
+      "name": "pop",
+      "frame": 1356,
+      "start_s": 45.167,
+      "gain": 0.35
+    },
+    {
+      "beat": "fact08",
+      "name": "squeak",
+      "frame": 1521,
+      "start_s": 50.667,
+      "gain": 0.55
+    },
+    {
+      "beat": "fact08",
+      "name": "squish",
+      "frame": 1527,
+      "start_s": 50.867,
+      "gain": 0.5
+    },
+    {
+      "beat": "fact09",
+      "name": "squish",
+      "frame": 1679,
+      "start_s": 55.933,
+      "gain": 0.38
+    },
+    {
+      "beat": "fact10",
+      "name": "thud",
+      "frame": 1818,
+      "start_s": 60.567,
+      "gain": 0.9
+    },
+    {
+      "beat": "fact10",
+      "name": "squish",
+      "frame": 1820,
+      "start_s": 60.633,
+      "gain": 0.5
+    },
+    {
+      "beat": "fact10",
+      "name": "squish",
+      "frame": 1838,
+      "start_s": 61.233,
+      "gain": 0.35
+    }
+  ],
+  "total_samples": 2734200,
+  "duration_s": 62.0,
+  "pre_loudnorm_peak": 0.5742,
+  "pre_loudnorm_rms_dbfs": -23.62
+}
