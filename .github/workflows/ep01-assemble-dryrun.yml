@@ -1,0 +1,79 @@
+name: ep01-assemble-dryrun
+
+on:
+  push:
+    paths:
+      - ".github/workflows/ep01-assemble-dryrun.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg and Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+          python -m pip install --upgrade pip
+          python -m pip install pillow numpy soundfile
+
+      - name: Build timeline, overlays and audio mix
+        run: |
+          python episodes/ep01_ai_facts/build_timeline.py
+          python episodes/ep01_ai_facts/make_overlays.py
+          python episodes/ep01_ai_facts/make_audio.py
+
+      - name: Make dummy base video and test text overlay + exact final encode
+        run: |
+          mkdir -p work/ep01
+          ffmpeg -y -loglevel warning -loop 1 -framerate 30 -i previews/cage_master_preview.png -t 62 \
+            -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -r 30 work/ep01/base_video.mp4
+          python episodes/ep01_ai_facts/compose_text_video.py work/ep01/base_video.mp4 work/ep01/text_video.mp4
+          mkdir -p work/final_frames
+          ffmpeg -y -loglevel warning -i work/ep01/text_video.mp4 -start_number 1 work/final_frames/frame_%04d.png
+          N=$(ls work/final_frames/frame_*.png | wc -l)
+          echo "Text-baked frames: $N"
+          test "$N" -eq "$(python3 -c "import json;print(json.load(open('episodes/ep01_ai_facts/timeline.json'))['total_frames'])")"
+          mkdir -p exports/ready-to-publish
+          ffmpeg -y -framerate 30 -i work/final_frames/frame_%04d.png -i work/ep01/audio/final_mix.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 20 -r 30 -movflags +faststart \
+            -c:a aac -b:a 192k -ar 44100 \
+            -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
+            -shortest exports/ready-to-publish/ep01_dryrun.mp4
+          ls -lh exports/ready-to-publish/ep01_dryrun.mp4
+
+      - name: Verify dryrun
+        id: verify
+        run: |
+          set +e
+          python episodes/ep01_ai_facts/verify_final.py exports/ready-to-publish/ep01_dryrun.mp4 2>&1 | tee work/ep01/dryrun_verify.log
+          rc=${PIPESTATUS[0]}
+          echo "verify_rc=$rc" >> "$GITHUB_OUTPUT"
+          cp previews/ep01_final_check.png previews/ep01_dryrun_check.png 2>/dev/null || true
+          set -e
+
+      - name: Commit dryrun check sheet
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f previews/ep01_dryrun_check.png ] && git add previews/ep01_dryrun_check.png || true
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "Add assemble dryrun overlay check sheet"
+            git pull --rebase --autostash && git push
+          fi
+
+      - name: Fail if dryrun verify failed
+        if: steps.verify.outputs.verify_rc != '0'
+        run: exit 1
