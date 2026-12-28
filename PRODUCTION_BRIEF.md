@@ -144,3 +144,9 @@ Run this audit **before rendering** (script/animatic stage) and again **before u
 **Delivery**
 - [ ] **Show Ben the finished video and get his approval before** committing or pushing to GitHub.
 - [ ] Commit only scripts, JSON, docs, the preview sheet and the final MP4 in `exports/ready-to-publish/`. Never commit frames, bakes or temp files.
+
+### GitHub Actions Parallel Render & 100 MB Cap Rule (Mandatory)
+- **Always split full episode renders across parallel GitHub Actions matrix workers:** Never render a full 60+ second episode (2,000+ frames) on one single CPU runner. Split frame chunks across parallel matrix jobs so nothing stalls or times out, then run a final mux job to assemble the single MP4.
+- **Stay well under GitHub's 100 MB single-file cap:** Compress every final H.264 MP4 cleanly to **under 35–40 MB** (GitHub warns at 50 MB and hard-rejects at 100 MB). Never commit raw PNG frames, `.blend` physics caches, or scratch WAVs.
+- **Review via GitHub Actions artifact first:** Upload the review MP4 as a GitHub Actions workflow artifact on a preview branch (`preview/...`) so Ben can watch and approve it first — keep `main` untouched and the MP4 out of Git until Ben gives the green light.
+

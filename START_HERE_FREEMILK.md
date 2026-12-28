@@ -270,3 +270,9 @@ Run this **before rendering** and again **before uploading**. Every box must pas
 - `exports/ready-to-publish/README.md`: export spec and naming.
 
 This repository is standalone. Never mix its assets, scripts, voices or commits with any other project.
+
+### GitHub Actions Parallel Render & 100 MB Cap Rule (Mandatory)
+- **Always split full episode renders across parallel GitHub Actions matrix workers:** Never render a full 60+ second episode (2,000+ frames) on one single CPU runner. Split frame chunks across parallel matrix jobs so nothing stalls or times out, then run a final mux job to assemble the single MP4.
+- **Stay well under GitHub's 100 MB single-file cap:** Compress every final H.264 MP4 cleanly to **under 35–40 MB** (GitHub warns at 50 MB and hard-rejects at 100 MB). Never commit raw PNG frames, `.blend` physics caches, or scratch WAVs.
+- **Review via GitHub Actions artifact first:** Upload the review MP4 as a GitHub Actions workflow artifact on a preview branch (`preview/...`) so Ben can watch and approve it first — keep `main` untouched and the MP4 out of Git until Ben gives the green light.
+
