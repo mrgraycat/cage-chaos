@@ -29,7 +29,7 @@ def main():
     sc.render.resolution_percentage = 100
     sc.render.fps = 30
     sc.render.fps_base = 1.0
-    sc.eevee.taa_render_samples = 8
+    sc.eevee.taa_render_samples = 4
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGB"
     sc.render.film_transparent = False
