@@ -6,6 +6,7 @@ on:
       - ".github/workflows/produce-voice.yml"
       - "episodes/ep01_ai_facts/lines.json"
       - "episodes/ep01_ai_facts/verify_voice.py"
+      - "episodes/ep01_ai_facts/retry_voice.py"
       - "voice/generate_voice.py"
       - "voice/voice_config.json"
 
@@ -15,7 +16,7 @@ permissions:
 jobs:
   voice:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +26,18 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-voice-ep01-v1
+
+      - name: Cache Chatterbox model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: chatterbox-hf-weights-v1
+
       - name: Install audio libs
         run: |
           sudo apt-get update -qq
@@ -33,35 +46,22 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
           python -m pip install chatterbox-tts soundfile librosa matplotlib
 
-      - name: Generate all 11 lines with locked Butcher voice
+      - name: Generate and verify all 11 lines with locked Butcher voice
         run: |
           python - <<'PY'
           import torch
           print("torch", torch.__version__, "cuda", torch.cuda.is_available())
           PY
-          python voice/generate_voice.py episodes/ep01_ai_facts/lines.json \
-            --out episodes/ep01_ai_facts/voice --device cpu --threads 4
-
-      - name: Verify lines against locked reference
-        id: verify
-        run: |
-          set +e
-          python episodes/ep01_ai_facts/verify_voice.py
-          echo "verify_rc=$?" >> "$GITHUB_OUTPUT"
+          python episodes/ep01_ai_facts/retry_voice.py
 
       - name: Commit voice lines and reports
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add episodes/ep01_ai_facts/voice episodes/ep01_ai_facts/lines.json
+          git add episodes/ep01_ai_facts/voice episodes/ep01_ai_facts/voice_seeds.json episodes/ep01_ai_facts/lines.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "nothing to commit"; else
-            git commit -m "Generate Episode 1 voice lines with locked Butcher reference"
+            git commit -m "Generate and verify Episode 1 voice lines with locked Butcher reference"
             git pull --rebase --autostash
             git push
           fi
-
-      - name: Fail job if verification flagged lines
-        if: steps.verify.outputs.verify_rc != '0'
-        run: |
-          echo "Voice verification flagged one or more lines; inspect episodes/ep01_ai_facts/voice/verify_report.json"
-          exit 1
