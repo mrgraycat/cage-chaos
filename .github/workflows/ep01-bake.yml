@@ -1,0 +1,111 @@
+name: ep01-bake-check
+
+on:
+  push:
+    paths:
+      - ".github/workflows/ep01-bake.yml"
+      - "episodes/ep01_ai_facts/bake.trigger"
+
+permissions:
+  contents: write
+
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system libs and Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1 libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xz-utils
+          sudo mkdir -p /workspace/tools
+          sudo chown -R "$USER":"$USER" /workspace
+          python -m pip install pillow numpy soundfile
+
+      - name: Cache Blender 4.5.18 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /workspace/tools/blender
+          key: blender-4.5.18-linux-x64
+
+      - name: Download Blender 4.5.18 LTS
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
+
+      - name: Build final timeline, overlays and audio guide
+        run: |
+          rm -rf /workspace/cage-chaos
+          ln -s "$GITHUB_WORKSPACE" /workspace/cage-chaos
+          python episodes/ep01_ai_facts/build_timeline.py
+          python episodes/ep01_ai_facts/make_overlays.py
+          python episodes/ep01_ai_facts/make_audio.py
+
+      - name: Duplicate master and animate + bake Soft Body
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+        run: |
+          cp templates/cage_chaos_master.blend episodes/ep01_ai_facts/ep01.blend
+          /workspace/tools/blender/blender -b episodes/ep01_ai_facts/ep01.blend -P episodes/ep01_ai_facts/animate_episode.py 2>&1 | tee work/ep01/animate.log | grep -E "SOFTBODY|DIRECT BAKE|REACTION|SAVED|Error|Traceback|Exception" -i || true
+          grep -q "SAVED" work/ep01/animate.log
+          ls -lh episodes/ep01_ai_facts/ep01.blend
+
+      - name: Render Soft Body hero stills
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+        run: |
+          /workspace/tools/blender/blender -b episodes/ep01_ai_facts/ep01.blend -P episodes/ep01_ai_facts/render_hero_stills.py 2>&1 | tee work/ep01/hero.log | grep -E "HERO|Error|Traceback" || true
+          grep -q "HERO DONE" work/ep01/hero.log
+
+      - name: Upload baked episode blend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ep01-baked-blend
+          path: episodes/ep01_ai_facts/ep01.blend
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Compose hero check sheet and stage reports
+        run: |
+          mkdir -p previews/ep01_preflight
+          python episodes/ep01_ai_facts/make_hero_sheet.py
+          cp work/ep01/text_overlays_sheet.png previews/ep01_preflight/text_overlays_sheet.png
+          cp work/ep01/audio/audio_report.json episodes/ep01_ai_facts/audio_report.json
+          cp work/ep01/bake_stats.json episodes/ep01_ai_facts/bake_stats.json 2>/dev/null || true
+          ls -lh previews/ep01_preflight | head -30
+
+      - name: Commit timeline, reports and hero checks (not the huge blend)
+        if: always()
+        run: |
+          mkdir -p previews/ep01_preflight
+          cp work/ep01/text_overlays_sheet.png previews/ep01_preflight/text_overlays_sheet.png 2>/dev/null || true
+          cp work/ep01/audio/audio_report.json episodes/ep01_ai_facts/audio_report.json 2>/dev/null || true
+          cp work/ep01/bake_stats.json episodes/ep01_ai_facts/bake_stats.json 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json episodes/ep01_ai_facts/bake_stats.json; do
+            [ -e "$f" ] && git add "$f" || true
+          done
+          git add previews/ep01_preflight 2>/dev/null || true
+          git status --short | head -30
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "Episode 1 bake and Soft Body hero frame checks"
+            for i in 1 2 3; do
+              git pull --rebase --autostash && git push && break
+              sleep 5
+            done
+          fi

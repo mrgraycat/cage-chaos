@@ -8,33 +8,67 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  plan:
+  prepare:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
       total: ${{ steps.m.outputs.total }}
       shards: ${{ steps.m.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Plan render shards
         id: m
         run: python3 episodes/ep01_ai_facts/make_render_matrix.py 93
 
+      - name: Fetch baked episode blend from latest ep01-bake-check run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work/ep01/baked
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ep01-bake-check.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "bake run id: $RUN_ID"
+          test -n "$RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n ep01-baked-blend -D work/ep01/baked
+          ls -lh work/ep01/baked
+          test -f work/ep01/baked/ep01.blend
+          sha256sum work/ep01/baked/ep01.blend
+
+      - name: Upload ready blend for render shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: ep01-blend-ready
+          path: work/ep01/baked/ep01.blend
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
   render:
-    needs: plan
+    needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download baked episode blend
+        uses: actions/download-artifact@v4
+        with:
+          name: ep01-blend-ready
+          path: episodes/ep01_ai_facts
+
       - name: Install render libs and ffmpeg
         run: |
+          ls -lh episodes/ep01_ai_facts/ep01.blend
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xz-utils
           sudo mkdir -p /workspace/tools
@@ -87,7 +121,7 @@ jobs:
           if-no-files-found: error
 
   assemble:
-    needs: [plan, render]
+    needs: [prepare, render]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
