@@ -1,6 +1,6 @@
 {
   "character": "Hamedes",
-  "running_gag": "People (Benny, viewers, or Hamedes himself mocking them) keep getting Hamedes's name wildly wrong. Rotate through a fresh wrong name each episode so the joke stays funny and never repeats back-to-back.",
+  "running_gag": "Only Hamedes actually knows his real name. Benny and everyone else constantly call him the wrong name (rotate through a fresh wrong name from wrong_names_pool each episode), and Hamedes ALWAYS fires back with a cheeky Butcher-style snark comeback (e.g., calling Benny a bloody imbecile or an absolute muppet).",
   "classics_already_used": [
     "Hamercules",
     "Hamonculus",
@@ -29,5 +29,11 @@
     "Hamnado",
     "Ham-dini",
     "Ham-a-lam-a-ding-dong"
+  ],
+  "example_snark_comebacks": [
+    "It's Hamedes, ya bloody imbecile!",
+    "Hamedes, mate\u2014how hard is it, ya absolute muppet?",
+    "Oi, it's Hamedes, you daft pillock!",
+    "Say Hamedes one time, Benny, I dare ya, ya mug!"
   ]
 }
