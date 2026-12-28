@@ -19,60 +19,68 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xz-utils
-
-      - name: Download Blender 4.5.18 LTS
-        run: |
           sudo mkdir -p /workspace/tools
           sudo chown -R "$USER":"$USER" /workspace
-          rm -rf /workspace/cage-chaos
-          ln -s "$GITHUB_WORKSPACE" /workspace/cage-chaos
+
+      - name: Cache Blender 4.5.18 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /workspace/tools/blender
+          key: blender-4.5.18-linux-x64
+
+      - name: Download Blender 4.5.18 LTS
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
           curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
           tar -xf /tmp/blender.tar.xz -C /tmp
           mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
-          ls -ld /workspace/cage-chaos
           /workspace/tools/blender/blender --version
 
-      - name: Probe EEVEE Next headless render
+      - name: Link workspace
         run: |
-          set -o pipefail
+          rm -rf /workspace/cage-chaos
+          ln -s "$GITHUB_WORKSPACE" /workspace/cage-chaos
+
+      - name: Benchmark EEVEE Next multi-frame render
+        run: |
           mkdir -p work/probe
-          cd /workspace/cage-chaos
           export LIBGL_ALWAYS_SOFTWARE=1
           export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-          python3 - <<'PY'
-          import subprocess, time, os
-          B = "/workspace/tools/blender/blender"
-          master = "/workspace/cage-chaos/templates/cage_chaos_master.blend"
-          for tag, rx, ry, samples in [("full", 1080, 1920, 16), ("half", 540, 960, 16)]:
-              py = f"""
-          import bpy
-          sc=bpy.context.scene
-          sc.render.engine='BLENDER_EEVEE_NEXT'
-          sc.render.resolution_x={rx}; sc.render.resolution_y={ry}; sc.render.resolution_percentage=100
-          sc.eevee.taa_render_samples={samples}
-          sc.render.image_settings.file_format='PNG'
-          sc.frame_set(1)
-          sc.render.filepath='/workspace/cage-chaos/work/probe/probe_{tag}.png'
-          bpy.ops.render.render(write_still=True)
-          """
-              p = "/tmp/probe_{}.py".format(tag)
-              open(p, "w").write(py)
+          cat > /tmp/bench.py <<'PY'
+          import bpy, time
+          sc = bpy.context.scene
+          sc.render.engine = 'BLENDER_EEVEE_NEXT'
+          sc.render.resolution_x = 1080
+          sc.render.resolution_y = 1920
+          sc.render.resolution_percentage = 100
+          sc.eevee.taa_render_samples = 8
+          sc.render.image_settings.file_format = 'PNG'
+          for f in (1, 2, 3):
+              sc.frame_set(f)
+              sc.render.filepath = f'/workspace/cage-chaos/work/probe/bench8_{f}.png'
               t = time.time()
-              r = subprocess.run([B, "-b", master, "-P", p], capture_output=True, text=True)
-              dt = time.time() - t
-              print(f"=== {tag} rc={r.returncode} time={dt:.1f}s ===", flush=True)
-              print(r.stdout[-3000:], flush=True)
-              print(r.stderr[-3000:], flush=True)
+              bpy.ops.render.render(write_still=True)
+              print(f"BENCH samples=8 frame={f} time={time.time()-t:.1f}s", flush=True)
           PY
-          ls -la work/probe
-
-      - name: Commit probe images
-        run: |
-          mkdir -p previews/probe
-          cp work/probe/*.png previews/probe/ || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add previews/probe || true
-          git commit -m "Probe EEVEE Next headless render on Actions" || true
-          git pull --rebase || true
-          git push || true
+          cat > /tmp/bench4.py <<'PY'
+          import bpy, time
+          sc = bpy.context.scene
+          sc.render.engine = 'BLENDER_EEVEE_NEXT'
+          sc.render.resolution_x = 1080
+          sc.render.resolution_y = 1920
+          sc.render.resolution_percentage = 100
+          sc.eevee.taa_render_samples = 4
+          sc.render.image_settings.file_format = 'PNG'
+          for f in (1, 2, 3):
+              sc.frame_set(f)
+              sc.render.filepath = f'/workspace/cage-chaos/work/probe/bench4_{f}.png'
+              t = time.time()
+              bpy.ops.render.render(write_still=True)
+              print(f"BENCH samples=4 frame={f} time={time.time()-t:.1f}s", flush=True)
+          PY
+          echo "--- 8 samples ---"
+          /workspace/tools/blender/blender -b templates/cage_chaos_master.blend -P /tmp/bench.py 2>&1 | grep -E "BENCH|Time:|Saved|Error" || true
+          echo "--- 4 samples ---"
+          /workspace/tools/blender/blender -b templates/cage_chaos_master.blend -P /tmp/bench4.py 2>&1 | grep -E "BENCH|Time:|Saved|Error" || true
+          ls -lh work/probe
