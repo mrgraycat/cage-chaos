@@ -144,18 +144,16 @@
     {
       "sr": 44100,
       "channels": 1,
-      "duration_s": 4.0,
-      "active_s": 3.75,
-      "peak_dbfs": -1.0,
-      "rms_dbfs": -18.6,
+      "duration_s": 4.4,
+      "active_s": 4.13,
+      "peak_dbfs": -1.4,
+      "rms_dbfs": -18.5,
       "clipped_samples": 0,
-      "median_f0_hz": 157.1,
-      "voiced_ratio": 0.33,
+      "median_f0_hz": 167.5,
+      "voiced_ratio": 0.59,
       "name": "fact10",
-      "flags": [
-        "F0_OUT_OF_RANGE"
-      ]
+      "flags": []
     }
   ],
-  "ok": false
+  "ok": true
 }

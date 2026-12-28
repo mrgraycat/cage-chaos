@@ -72,8 +72,8 @@
   {
     "name": "fact10",
     "file": "episodes/ep01_ai_facts/voice/fact10.wav",
-    "seed": 27,
-    "median_f0_hz": 157.1,
-    "duration_s": 4.0
+    "seed": 36,
+    "median_f0_hz": 167.5,
+    "duration_s": 4.4
   }
 ]
