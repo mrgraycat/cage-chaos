@@ -1,0 +1,28 @@
+name: Post Episode 1 v2 update to Production Board
+on:
+  push:
+    branches: [preview/ep01-v2]
+    paths: [episodes/ep01_ai_facts_v2/board-update.md]
+permissions:
+  contents: read
+  issues: write
+concurrency: ep01-board-note
+jobs:
+  note:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'episodes/ep01_ai_facts_v2/board-update.md';
+            let body = fs.readFileSync(path, 'utf8').trim();
+            if (!body.startsWith('[Freemilk]')) body = '[Freemilk] ' + body;
+            const result = await github.rest.issues.createComment({
+              ...context.repo, issue_number: 1, body
+            });
+            core.info(result.data.html_url);
