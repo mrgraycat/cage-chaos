@@ -38,3 +38,18 @@
 
 ## Production Pipeline
 - Build locked modular cage + bright even lighting + Hamedes + Soft Body settings into a Master `.blend` template and duplicate per episode.
+
+
+## Non-Stop Cage Chaos — Mandatory Quality Bar (Ben, Dec 28, 2026)
+Episode 1 review: Hamedes "just stands there and the mouth barely follows when he talks". These rules override any older "camera mostly locked" guidance.
+
+1. **Real WAV-driven lip-sync on every speaking line** — `scripts/lipsync.py` → `apply_wav_lipsync(body, arm, wav_path, start_frame, fps=30, intensity=1.0)`. The mouth opens on every syllable (wide `mouth_open_dumb` or round `mouth_shock_o`), closes cleanly to `mouth_deadpan` in pauses, with head talk-nods and cheek bounce. It also runs automatic eye/brow accent pops on vocal emphasis and natural blinks (`apply_eye_reactions`).
+   - The original mouth shape keys were empty; they are repaired in `rigs/hamedes.blend` and `templates/cage_chaos_master.blend` (auto-repair also runs inside `apply_wav_lipsync`).
+   - Soft Body ignores mouth shape-key changes on `Hamedes_Body`, so `apply_wav_lipsync` automatically adds the Soft Body-proof mouth overlay `Hamedes_MouthLive` (driven by the body mouth keys) and hides the original mouth patch. Do not delete it.
+2. **Continuous lively acting — never stand still.** `talk_gestures(arm, start, end)` on every line (paw waves, weight shifts, ear twitches), `waddle_to(arm, start, end, spot)` between cage spots, plus prop play.
+3. **Non-Stop Cage Chaos actions while he recites the facts**: different escape attempts that fail miserably, wheel sprints that end exhausted, desperate water-bottle gulps, nut munching with stuffed cheeks, digging, bar climbing — lots going on, fast and funny, while he talks to the viewer in the cheeky Butcher accent.
+   Presets: `escape_fail_bars`, `escape_fail_door`, `wheel_sprint_exhausted`, `drink_water_desperate`, `munch_nuts_stuffed` (plus `dig_bedding`, `climb_bars`, `run_wheel`, `drink_water`, `eat_from_bowl`).
+4. **Fast camera angle switches every 2–3.5 s + punch-in zooms** — `scripts/camera_cuts.py`: `cut_to_camera`, `punch_zoom`, `camera_shake`, `plan_fast_cuts`. Six cameras in the master: `Cam_Wide`, `Cam_Medium`, `Cam_CloseUp`, `Cam_LowAngle`, `Cam_Wheel`, `Cam_Bottle` (see `previews/camera_angles_sheet.png`).
+5. **Verified on-screen citation for every single fact** — small readable `Source: ...` label (bottom safe area) for each fact, from a real paper/report. Episode 1 citations are in `episodes/ep01_ai_facts_script.json` (`citation`, `source_url`).
+6. **Varied punchline SFX** — rotate different sounds (thud, squish, boing, squeak, rustle, sip, crunch, door rattle...); never loop one squish/boing on every beat. Still no background music.
+7. Mouth, eyes/brows, body acting and Soft Body jiggle must work together as one lively performance.

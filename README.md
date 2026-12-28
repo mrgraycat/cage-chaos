@@ -57,7 +57,7 @@ mkdir -p episodes/ep01_black_holes
 cp templates/cage_chaos_master.blend episodes/ep01_black_holes/ep01.blend
 ```
 
-The master opens at frame 1, cute neutral, Soft Body **unbaked**, frames 1–1800 (60 s at 30 fps), active camera `Cage_Camera`.
+The master opens at frame 1, cute neutral, Soft Body **unbaked**, frames 1–1800 (60 s at 30 fps), active camera `Cam_Wide` (plus `Cam_Medium`, `Cam_CloseUp`, `Cam_LowAngle`, `Cam_Wheel`, `Cam_Bottle`; see section 13).
 
 Episode structure (~60 s, 10 facts):
 
@@ -288,3 +288,68 @@ python3 scripts/compose_reactions_sheet.py                        # -> previews/
 - **First episode script:** `episodes/ep01_ai_facts_script.json` (*10 Crazy Facts About AI Doing Things It Shouldn't*, featuring the **Hamageddon** nickname gag, `dig_bedding` and `drink_water` prop beats, explicit expression tags, and 60-second vertical pacing).
 - **Where to drop finished videos:** `exports/ready-to-publish/` — follow `exports/ready-to-publish/README.md` for the exact TikTok / YouTube Shorts FFmpeg encoding command (`1080x1920`, `30 fps`, H.264 `yuv420p`, `-crf 20`, AAC `44100 Hz`, `-16 LUFS`, `-movflags +faststart`, under 50 MB so `git push` works cleanly).
 - **Strict separation rule:** This repository is 100% standalone. Never mix assets, scripts, voices, or commits with `Frog-Swamp` or `swampbossfrog`.
+
+
+---
+
+## 13. Non-Stop Cage Chaos upgrade (mandatory for every episode)
+
+Ben's review of Episode 1: the hamster "just stands there and the mouth barely follows when he talks", and the video "needs fast camera angles switches and zooms in to keep it engaging fast paced and should always show citations for every fact". He also wants "more chaos": different ways of trying to escape and failing, running on the wheel and getting tired, needing water, cuts to him eating nuts — fast, engaging, a lot going on while he recites the facts in his cheeky Butcher accent and talks to the watcher.
+
+### 13.1 Lip-sync — `scripts/lipsync.py` (REQUIRED on every speaking line)
+```python
+import sys; sys.path.insert(0, "/path/to/cage-chaos/scripts")
+import lipsync
+lipsync.apply_wav_lipsync(body, arm, "episodes/ep01_ai_facts/voice/fact01.wav", start_frame=120, fps=30, intensity=1.0)
+# ^ also applies eye/brow accent pops + natural blinks (eyes="auto")
+lipsync.apply_eye_reactions(arm, "episodes/ep01_ai_facts/voice/fact01.wav", start_frame=120)  # if you need eyes separately
+```
+- Reads the WAV (stdlib `wave` + numpy), computes per-frame loudness and spectral brightness, splits speech into syllables, and keys the mouth every frame.
+- Every syllable opens the mouth fully: wide `mouth_open_dumb` or round `mouth_shock_o`. Pauses close cleanly to `mouth_deadpan`. Snappy 1-frame transitions, no mushy half-open hovering.
+- Head talk-nods on syllable onsets, cheek bounce on loud syllables.
+- Eyes: blinks every ~2–4 s, eye/brow accent pops on emphasis peaks, added on top of the locked expression.
+- **Mouth shape key fix:** the four mouth keys in the original rig were empty (no vertex movement). They are repaired in `rigs/hamedes.blend` and the master template; `apply_wav_lipsync` repairs them automatically if needed.
+- **Soft Body fix:** Soft Body ignores mouth shape-key animation on `Hamedes_Body`. `apply_wav_lipsync` creates `Hamedes_MouthLive`, a copy of the mouth patch that follows the head bone (Armature only, no Soft Body) and is driven by the body mouth keys, and hides the original mouth patch with a Mask modifier. Keep it.
+- Order: key expressions and acting first, then run lip-sync per line (it layers nods/eyes on top of the current pose). Bake Soft Body after all keyframes.
+
+### 13.2 Cameras — `scripts/camera_cuts.py` (REQUIRED)
+Six cameras in `templates/cage_chaos_master.blend` (see `previews/camera_angles_sheet.png`):
+
+| Camera | Shot |
+|---|---|
+| `Cam_Wide` | full-cage establishing shot |
+| `Cam_Medium` | waist-up energetic talking shot |
+| `Cam_CloseUp` | tight face shot for Butcher Glares and punchlines |
+| `Cam_LowAngle` | low angle looking slightly up at Hamedes |
+| `Cam_Wheel` | three-quarter angle toward the wheel (left) |
+| `Cam_Bottle` | three-quarter angle toward the water bottle / food bowl (right) |
+
+```python
+import camera_cuts as C
+C.cut_to_camera(scene, "Cam_Wide", 1)          # hard cut via timeline camera marker
+C.cut_to_camera(scene, "Cam_Medium", 70)
+C.punch_zoom(bpy.data.objects["Cam_Medium"], 84, duration=6, zoom_factor=1.22)
+C.camera_shake(bpy.data.objects["Cam_CloseUp"], 150, duration=8, strength=0.015)
+C.plan_fast_cuts(scene, 1, scene.frame_end)    # automatic cuts every 2-3.5 s
+```
+Hard-cut to a different angle every **2–3.5 s**, punch-zoom on punchlines, micro-shake on big slams/flops. Keep fact text and citations readable across cuts.
+
+### 13.3 Continuous acting + chaos presets — `scripts/softbody_reactions.py`
+```python
+R.talk_gestures(arm, 120, 270, energy=1.0)                 # paw waves, weight shifts, ear twitches through the line
+R.waddle_to(arm, 275, 295, "wheel")                       # bouncy waddle; spots: center, front, front_rim, left, right, wheel, bottle, bowl, door, back_bars
+R.escape_fail_bars(arm, body, 300)                        # climbs bars, loses grip, flops/squishes down
+R.escape_fail_door(arm, bpy.data.objects["Cage_Door_Pivot"], 380)  # rattles orange door, bounced backward
+R.wheel_sprint_exhausted(arm, bpy.data.objects["Wheel_Spin_Pivot"], 460, 500)  # frantic sprint, flung out exhausted
+R.drink_water_desperate(arm, 540, 580)                     # scrambles to bottle, desperate gulps
+R.munch_nuts_stuffed(arm, body, 600, 640)                  # food dish, cheeks_stuffed, rapid chomps, glance to camera
+```
+`dig_bedding` now kicks tufts backward/sideways and clamps them inside the mint tray walls (no more clumps outside the front rim).
+
+Every fact needs a non-stop chaotic action, a camera plan and a citation. Episode 1 mapping lives in `episodes/ep01_ai_facts_script.json` (`action`, `camera_plan`, `citation`, `source_url`, `sfx`).
+
+### 13.4 Citations (REQUIRED)
+Show the `citation` string (e.g. `Source: Apollo Research (2024)`) on screen for **every** fact, small but readable, inside the bottom safe area away from TikTok/Shorts UI. Only use real, verified sources.
+
+### 13.5 SFX
+Use varied punchline SFX and don't repeat the same squish/boing on consecutive beats. No background music.
