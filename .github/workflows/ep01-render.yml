@@ -1,0 +1,181 @@
+name: ep01-render
+
+on:
+  push:
+    paths:
+      - "episodes/ep01_ai_facts/render.trigger"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      total: ${{ steps.m.outputs.total }}
+      shards: ${{ steps.m.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plan render shards
+        id: m
+        run: python3 episodes/ep01_ai_facts/make_render_matrix.py 124
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install render libs and ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xz-utils
+          sudo mkdir -p /workspace/tools
+          sudo chown -R "$USER":"$USER" /workspace
+
+      - name: Cache Blender 4.5.18 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /workspace/tools/blender
+          key: blender-4.5.18-linux-x64
+
+      - name: Download Blender 4.5.18 LTS
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
+
+      - name: Render shard ${{ matrix.start }}-${{ matrix.end }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+        run: |
+          set -o pipefail
+          START=${{ matrix.start }}
+          END=${{ matrix.end }}
+          COUNT=$((END - START + 1))
+          SHARD_DIR="$PWD/work/shards/$START"
+          mkdir -p "$SHARD_DIR/frames" work/chunks
+          /workspace/tools/blender/blender -b "$PWD/episodes/ep01_ai_facts/ep01.blend" \
+            -P "$PWD/episodes/ep01_ai_facts/render_range.py" -- "$START" "$END" "$SHARD_DIR/frames" 2>&1 \
+            | tee "$SHARD_DIR/render.log" | grep -E "RENDER_RANGE|RENDERED|RENDER_DONE|Error|Traceback" || true
+          grep -q "RENDER_DONE" "$SHARD_DIR/render.log"
+          N=$(ls "$SHARD_DIR"/frames/frame_*.png | wc -l)
+          echo "Rendered $N / $COUNT PNG frames"
+          test "$N" -eq "$COUNT"
+          ffmpeg -y -loglevel warning -framerate 30 -start_number "$START" \
+            -i "$SHARD_DIR/frames/frame_%04d.png" -frames:v "$COUNT" \
+            -c:v libx264 -preset fast -crf 10 -pix_fmt yuv420p -r 30 -g 30 -keyint_min 30 -sc_threshold 0 \
+            "$PWD/work/chunks/chunk_${START}.mp4"
+          ls -lh "$PWD/work/chunks/chunk_${START}.mp4"
+
+      - name: Upload shard chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: ep01-chunk-${{ matrix.start }}
+          path: work/chunks/chunk_${{ matrix.start }}.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+  assemble:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg and Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+          python -m pip install --upgrade pip
+          python -m pip install pillow numpy soundfile
+
+      - name: Download all rendered chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ep01-chunk-*
+          path: work/chunks
+          merge-multiple: true
+
+      - name: Build timeline, overlays and audio mix
+        run: |
+          python episodes/ep01_ai_facts/build_timeline.py
+          python episodes/ep01_ai_facts/make_overlays.py
+          python episodes/ep01_ai_facts/make_audio.py
+          cp work/ep01/audio_report.json episodes/ep01_ai_facts/audio_report.json
+
+      - name: Concatenate rendered chunks
+        run: |
+          ls -lh work/chunks
+          : > work/chunks/concat.txt
+          for f in $(ls work/chunks/chunk_*.mp4 | sort -V); do
+            echo "file '$PWD/$f'" >> work/chunks/concat.txt
+          done
+          cat work/chunks/concat.txt
+          ffmpeg -y -loglevel warning -f concat -safe 0 -i work/chunks/concat.txt -c copy work/ep01/base_video.mp4
+          ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames,width,height,r_frame_rate -of default=nw=1 work/ep01/base_video.mp4
+
+      - name: Overlay crisp fact text and extract final frames
+        run: |
+          python episodes/ep01_ai_facts/compose_text_video.py work/ep01/base_video.mp4 work/ep01/text_video.mp4
+          mkdir -p work/final_frames
+          ffmpeg -y -loglevel warning -i work/ep01/text_video.mp4 -start_number 1 work/final_frames/frame_%04d.png
+          N=$(ls work/final_frames/frame_*.png | wc -l)
+          echo "Text-baked frames: $N"
+          test "$N" -eq "$(python3 -c "import json;print(json.load(open('episodes/ep01_ai_facts/timeline.json'))['total_frames'])")"
+
+      - name: Final platform encode (exact ready-to-publish README command)
+        run: |
+          mkdir -p exports/ready-to-publish
+          ffmpeg -y -framerate 30 -i work/final_frames/frame_%04d.png -i work/ep01/audio/final_mix.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 20 -r 30 -movflags +faststart \
+            -c:a aac -b:a 192k -ar 44100 \
+            -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
+            -shortest exports/ready-to-publish/ep01_ai_facts_1080x1920_30fps.mp4
+          ls -lh exports/ready-to-publish/ep01_ai_facts_1080x1920_30fps.mp4
+
+      - name: Verify final MP4 spec and create check sheet
+        id: verify
+        run: |
+          set +e
+          python episodes/ep01_ai_facts/verify_final.py exports/ready-to-publish/ep01_ai_facts_1080x1920_30fps.mp4 2>&1 | tee work/ep01/final_verify.log
+          rc=${PIPESTATUS[0]}
+          echo "verify_rc=$rc" >> "$GITHUB_OUTPUT"
+          set -e
+
+      - name: Commit ready-to-publish MP4 and reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add exports/ready-to-publish/ep01_ai_facts_1080x1920_30fps.mp4 \
+                  episodes/ep01_ai_facts/final_report.json \
+                  episodes/ep01_ai_facts/timeline.json \
+                  episodes/ep01_ai_facts/audio_report.json \
+                  previews/ep01_final_check.png 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "Add ready-to-publish Episode 1 AI facts short (1080x1920, 30 fps)"
+            for i in 1 2 3; do
+              git pull --rebase --autostash && git push && break
+              sleep 5
+            done
+          fi
+
+      - name: Fail job if final verification failed
+        if: steps.verify.outputs.verify_rc != '0'
+        run: exit 1

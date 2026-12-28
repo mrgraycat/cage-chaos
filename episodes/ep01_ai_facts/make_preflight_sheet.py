@@ -36,9 +36,9 @@ def pick_frames(seg, check_frames):
 
 def hero_frame(seg):
     if seg["index"] == 3:
-        return seg["events"][1]["frame"] + 9
+        return seg["events"][1]["frame"] + 8
     if seg["index"] == 6:
-        return seg["events"][0]["frame"] + 18
+        return seg["events"][0]["frame"] + 16
     if seg["index"] == 10:
         return seg["seg_end"] - 6
     return seg["events"][0]["frame"]

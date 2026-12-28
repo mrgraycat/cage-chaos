@@ -18,11 +18,14 @@ VOICE_DIR = os.path.join(HERE, "voice")
 OUT = os.path.join(HERE, "timeline.json")
 
 FPS = 30
-TOTAL_FRAMES = 1800  # 60.0 s
-LEAD = 8             # frames from cut to WAV start (WAV itself has 0.10 s pad each side)
-LEAD_MIN = 5
-POST_BASE = {0: 14, 10: 24}   # hook / final fact base hold after WAV end
-POST_MIN = {0: 8, 10: 14}
+TOTAL_FRAMES = 1860  # 62.0 s: real voice WAV speech already totals ~56.3 s
+LEAD = 5             # frames from cut to WAV start (WAV has 0.10 s pad, then speech)
+LEAD_MIN = 4
+PAD_FRAMES = 3       # generate_voice.py adds 0.10 s (3 frames) silence at each end of every WAV
+POST_BASE = {0: 12, 10: 26}   # hook / final fact base hold after speech
+POST_BASE_FACT = 13
+POST_MIN = {0: 6, 10: 18}
+POST_MIN_FACT = 6
 EXTRA_WEIGHT = [0.8] + [1.0] * 9 + [1.8]
 
 WAV_NAMES = ["hook"] + [f"fact{i:02d}" for i in range(1, 11)]
@@ -51,17 +54,20 @@ def main():
     facts = script["facts"]
     assert len(facts) == 11, f"expected 11 beats, got {len(facts)}"
 
-    durs, wav_frames = [], []
+    durs, wav_frames_actual, wav_frames = [], [], []
     for name in WAV_NAMES:
         p = os.path.join(VOICE_DIR, f"{name}.wav")
         if not os.path.exists(p):
             raise SystemExit(f"Missing voice WAV: {p}")
         info = sf.info(p)
         durs.append(info.frames / info.samplerate)
-        wav_frames.append(int(math.ceil(info.frames / info.samplerate * FPS)))
+        wav_frames_actual.append(int(math.ceil(info.frames / info.samplerate * FPS)))
+        # Speech duration only: the generator pads 0.10 s of silence on each end.
+        active_s = max(0.2, info.frames / info.samplerate - 2 * 0.10)
+        wav_frames.append(int(math.ceil(active_s * FPS)))
 
-    post_base = [POST_BASE.get(i, 16) for i in range(11)]
-    post_min = [POST_MIN.get(i, 8) for i in range(11)]
+    post_base = [POST_BASE.get(i, POST_BASE_FACT) for i in range(11)]
+    post_min = [POST_MIN.get(i, POST_MIN_FACT) for i in range(11)]
     lead = LEAD
 
     def slot_total(ld, post):
@@ -77,15 +83,17 @@ def main():
         total = slot_total(lead, post)
         note = f"distributed {extra} extra hold frames across beats"
     else:
-        # Tighten holds first, then lead-in, so the cut still lands on 60.0 s if possible.
+        # Tighten holds evenly first, then lead-in, so the cut lands on the target length.
         overflow = total - TOTAL_FRAMES
-        slack = [post[i] - post_min[i] for i in range(11)]
-        for i in range(11):
+        for post_minimum in range(99, -1, -1):
             if overflow <= 0:
                 break
-            take = min(overflow, slack[i])
-            post[i] -= take
-            overflow -= take
+            for i in range(11):
+                if overflow <= 0:
+                    break
+                if post[i] > max(post_min[i], post_minimum):
+                    post[i] -= 1
+                    overflow -= 1
         if overflow > 0:
             lead = LEAD_MIN
             total = slot_total(lead, post)
@@ -94,9 +102,9 @@ def main():
             for i in range(11):
                 if overflow <= 0:
                     break
-                take = min(overflow, post[i] - 4)
-                post[i] -= max(0, take)
-                overflow -= max(0, take)
+                take = min(overflow, max(0, post[i] - 4))
+                post[i] -= take
+                overflow -= take
         total = slot_total(lead, post)
         if total > TOTAL_FRAMES:
             # Last resort: keep real durations and let the episode run a few frames long.
@@ -121,7 +129,7 @@ def main():
         E = cur + slots[i] - 1
         D = wav_frames[i]
         VF = S + lead
-        P0 = VF + int(round(D * PUNCH_FRAC[i]))
+        P0 = VF + PAD_FRAMES + int(round(D * PUNCH_FRAC[i]))
         ev, sfx = [], []
 
         if i == 0:
@@ -137,10 +145,10 @@ def main():
             punch = f
         elif i == 2:
             f = clamp(P0, S + 14, E - 28)
-            ev += [{"type": "stretch_pop", "frame": f, "height": 0.38, "settle": 20}]
-            wob = f + 22
-            if wob + 16 <= E - 2:
-                ev += [{"type": "jiggle_shake", "frame": wob, "cycles": 2, "amplitude": 0.035}]
+            ev += [{"type": "stretch_pop", "frame": f, "height": 0.38, "settle": 10}]
+            wob = f + 14
+            if wob + 10 <= E - 2:
+                ev += [{"type": "jiggle_shake", "frame": wob, "cycles": 1, "amplitude": 0.04}]
             sfx += [{"name": "pop", "frame": f - 2, "gain": 0.55},
                     {"name": "boing", "frame": f, "gain": 0.65}]
             punch = f
@@ -214,6 +222,7 @@ def main():
             "frames": slots[i],
             "voice_frame": VF,
             "voice_frames": D,
+            "wav_frames_actual": wav_frames_actual[i],
             "voice_duration_s": round(durs[i], 3),
             "post_frames": post[i],
             "punch_frame": punch,
@@ -234,6 +243,12 @@ def main():
         for e in seg["events"]:
             f = e["frame"]
             picks += [max(seg["seg_start"], f - 5), f, min(seg["seg_end"], f + 5)]
+            if e["type"] == "dig_bedding":
+                picks.append(min(seg["seg_end"], f + 8))
+            elif e["type"] == "drink_water":
+                picks.append(min(seg["seg_end"], f + 16))
+            elif e["type"] == "final_flop":
+                picks += [int(e["final_glare"]), int(e["final_glare"]) + 6, seg["seg_end"] - 6]
         if seg["index"] == 10:
             picks += [seg["seg_end"] - 12, seg["seg_end"]]
         seen = []

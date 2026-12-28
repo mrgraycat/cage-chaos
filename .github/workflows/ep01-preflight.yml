@@ -1,0 +1,96 @@
+name: ep01-preflight
+
+on:
+  push:
+    paths:
+      - ".github/workflows/ep01-preflight.yml"
+      - "episodes/ep01_ai_facts/preflight.trigger"
+      - "episodes/ep01_ai_facts/build_timeline.py"
+      - "episodes/ep01_ai_facts/animate_episode.py"
+      - "episodes/ep01_ai_facts/render_preflight.py"
+      - "episodes/ep01_ai_facts/make_preflight_sheet.py"
+      - "episodes/ep01_ai_facts/make_overlays.py"
+      - "episodes/ep01_ai_facts/make_audio.py"
+
+permissions:
+  contents: write
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system libs and Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1 libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xz-utils
+          sudo mkdir -p /workspace/tools
+          sudo chown -R "$USER":"$USER" /workspace
+          python -m pip install pillow numpy soundfile
+
+      - name: Cache Blender 4.5.18 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /workspace/tools/blender
+          key: blender-4.5.18-linux-x64
+
+      - name: Download Blender 4.5.18 LTS
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          mv /tmp/blender-4.5.18-linux-x64 /workspace/tools/blender
+
+      - name: Build timeline, overlays and audio guide
+        run: |
+          rm -rf /workspace/cage-chaos
+          ln -s "$GITHUB_WORKSPACE" /workspace/cage-chaos
+          python episodes/ep01_ai_facts/build_timeline.py
+          python episodes/ep01_ai_facts/make_overlays.py
+          python episodes/ep01_ai_facts/make_audio.py
+
+      - name: Duplicate master and animate + bake Soft Body
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+        run: |
+          cp templates/cage_chaos_master.blend episodes/ep01_ai_facts/ep01.blend
+          /workspace/tools/blender/blender -b episodes/ep01_ai_facts/ep01.blend -P episodes/ep01_ai_facts/animate_episode.py 2>&1 | tee work/ep01/animate.log | grep -E "SOFTBODY|REACTION|SAVED|Error|Traceback|Exception|assert" -i || true
+          grep -q "SAVED" work/ep01/animate.log
+
+      - name: Render preflight key frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+        run: |
+          mkdir -p work/ep01/preflight
+          /workspace/tools/blender/blender -b episodes/ep01_ai_facts/ep01.blend -P episodes/ep01_ai_facts/render_preflight.py 2>&1 | tee work/ep01/preflight.log | grep -E "PREFLIGHT|Error|Traceback" || true
+          grep -q "PREFLIGHT DONE" work/ep01/preflight.log
+
+      - name: Compose preflight sheets
+        run: |
+          python episodes/ep01_ai_facts/make_preflight_sheet.py
+          cp work/ep01/text_overlays_sheet.png previews/ep01_preflight/text_overlays_sheet.png
+          cp work/ep01/audio_report.json episodes/ep01_ai_facts/audio_report.json
+          ls -lh episodes/ep01_ai_facts/ep01.blend previews/ep01_preflight | head -40
+
+      - name: Commit preflight outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add episodes/ep01_ai_facts/ep01.blend episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json 2>/dev/null || true
+          git add episodes/ep01_ai_facts/ep01.blend episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json previews/ep01_preflight 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "Episode 1 preflight: timeline, baked Soft Body blend and key frame checks"
+            git pull --rebase --autostash
+            git push
+          fi
