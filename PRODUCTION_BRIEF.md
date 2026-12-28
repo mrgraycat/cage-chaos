@@ -53,3 +53,11 @@ Episode 1 review: Hamedes "just stands there and the mouth barely follows when h
 5. **Verified on-screen citation for every single fact** — small readable `Source: ...` label (bottom safe area) for each fact, from a real paper/report. Episode 1 citations are in `episodes/ep01_ai_facts_script.json` (`citation`, `source_url`).
 6. **Varied punchline SFX** — rotate different sounds (thud, squish, boing, squeak, rustle, sip, crunch, door rattle...); never loop one squish/boing on every beat. Still no background music.
 7. Mouth, eyes/brows, body acting and Soft Body jiggle must work together as one lively performance.
+
+
+## Universe Cast & Cameos (Locked 2026-12-28)
+- **Star**: Hamedes — every video revolves around him, his facts, his cheeky Butcher accent, and non-stop cage chaos.
+- **Cameos (far-out background shots only, cage on a cute stand in the house)**:
+  - **Benny** (`rigs/benny.blend`, voice `voice/benny-ref.wav`): occasional short remarks or replies to Hamedes.
+  - **Lorenza** (`rigs/lorenza.blend`): quiet, just chilling and being cute.
+  - **Barkimedes** (`rigs/barkimedes.blend`): cannot talk in this universe; barks and face reactions only.

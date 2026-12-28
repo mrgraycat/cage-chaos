@@ -353,3 +353,21 @@ Show the `citation` string (e.g. `Source: Apollo Research (2024)`) on screen for
 
 ### 13.5 SFX
 Use varied punchline SFX and don't repeat the same squish/boing on consecutive beats. No background music.
+
+
+## 14. Cage Chaos Universe Cast & Cameos (Benny, Lorenza & Barkimedes)
+
+**Hamedes is always the undisputed star.** Every video revolves around Hamedes delivering his facts with his cheeky Butcher-like accent, chaos in the cage, and talking directly to the viewer. Everyone else is strictly a **background extra / cameo** seen from far-out views outside Hamedes's cage:
+
+- **Benny** (`rigs/benny.blend`, collection `Benny`, armature `Benny_Rig`, build script `scripts/build_benny.py`)
+  - Faceted low-poly human owner (broad athletic build, shoulder-length wavy brown hair, full beard, cream rolled-sleeve button-up, gold watch on right wrist, dark slate trousers, white sneakers).
+  - Speaks **only occasionally** for short remarks or answering Hamedes, using Ben's real voice (`voice/benny-ref.wav`).
+  - Has talking mouth shape keys (`talk_open`, `talk_wide`, `talk_o`, `smile_big`, `smirk`, `deadpan`, `shock`) and cameo reaction presets.
+- **Lorenza** (`rigs/lorenza.blend`, collection `Lorenza`, armature `Lorenza_Rig`, build script `scripts/build_lorenza.py`)
+  - Faceted low-poly human owner (long voluminous wavy brown hair, dark-brown sleeveless romper, tan heeled ankle boots).
+  - **Stays quiet** — never speaks, just chills in the background looking cute and reacting visually.
+- **Barkimedes** (`rigs/barkimedes.blend`, collection `barkimedes`, armature `barkimedes_rig`)
+  - Their little French Bulldog (approved white-snout heterochromia 3D rig — keep untouched).
+  - **Cannot talk in the Cage Chaos universe** — only makes occasional barks (SFX) and cute/shocked face reactions in background cameos.
+- **Far-Out Cameo Staging**: For wide/far-away shots showing Benny, Lorenza, or Barkimedes reacting outside the cage, place Hamedes's cage on a cute stand inside the house/living-room background rather than overcrowding the cage close-ups.
+- **Previews**: `previews/benny_lorenza_turnaround.png` and `previews/cage_chaos_cast_lineup.png`.
