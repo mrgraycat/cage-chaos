@@ -1,0 +1,29 @@
+name: Episode 1 v2 pipeline lint
+on:
+  push:
+    branches: [preview/ep01-v2]
+    paths:
+      - 'episodes/ep01_ai_facts_v2/**.py'
+      - '.github/workflows/ep01-v2-render.yml'
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q episodes/ep01_ai_facts_v2
+      - run: |
+          python -m pip install -q pyyaml
+          python - <<'PY'
+          import yaml
+          with open('.github/workflows/ep01-v2-render.yml') as fh:
+              data = yaml.safe_load(fh)
+          assert 'jobs' in data and {'prepare','bake','render','mux'} <= set(data['jobs'])
+          print('Workflow YAML and all four jobs parsed')
+          PY

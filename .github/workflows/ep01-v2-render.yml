@@ -1,0 +1,207 @@
+name: Episode 1 v2 parallel review render
+on:
+  workflow_dispatch:
+    inputs:
+      audio_run_id:
+        description: Actions run containing the audited natural-dialogue artifact
+        required: true
+        default: '52370917634'
+  push:
+    branches: [preview/ep01-v2]
+    paths: [episodes/ep01_ai_facts_v2/render.trigger]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ep01-v2-review-render
+  cancel-in-progress: false
+env:
+  EP: episodes/ep01_ai_facts_v2
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      bake_matrix: ${{ steps.plan.outputs.bake_matrix }}
+      render_matrix: ${{ steps.plan.outputs.render_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pillow
+      - name: Download audited dialogue and audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIO_RUN_ID: ${{ inputs.audio_run_id || '52370917634' }}
+        run: |
+          WORK="$RUNNER_TEMP/prep"
+          mkdir -p "$WORK"
+          gh run download "$AUDIO_RUN_ID" --repo "$GITHUB_REPOSITORY" -n natural-dialogue -D "$WORK"
+          test -f "$WORK/timeline.json" && test -f "$WORK/mix.wav"
+          python "$EP/make_overlays.py" "$WORK"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+      - name: Plan short bakes and frame shards
+        id: plan
+        run: |
+          bake=$(python "$EP/make_bake_list.py" "$WORK" | sed -n 's/^matrix=//p')
+          render=$(python "$EP/make_matrix.py" "$WORK" | sed -n 's/^matrix=//p')
+          test -n "$bake" && test -n "$render"
+          echo "bake_matrix=$bake" >> "$GITHUB_OUTPUT"
+          echo "render_matrix=$render" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-manifest
+          if-no-files-found: error
+          path: ${{ runner.temp }}/prep/manifest.json
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-audio-text
+          if-no-files-found: error
+          path: ${{ runner.temp }}/prep
+          retention-days: 3
+  bake:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        clip: ${{ fromJson(needs.prepare.outputs.bake_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore Blender 4.5 LTS
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-bin
+          key: blender-4.5.18-linux-x64-ep01v2
+      - name: Install Blender 4.5 LTS headless dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1 libegl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xvfb xauth xz-utils
+          if [ ! -x "$HOME/blender-bin/blender" ]; then
+            curl -fSL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            mkdir -p "$HOME/blender-bin"
+            tar -xf /tmp/blender.tar.xz -C /tmp
+            cp -a /tmp/blender-4.5.18-linux-x64/. "$HOME/blender-bin/"
+            rm -f /tmp/blender.tar.xz
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: ep01-audio-text
+          path: ${{ runner.temp }}/prep
+      - name: Bake ${{ matrix.clip.clip }} against a low-poly collision box
+        env:
+          WORK: ${{ runner.temp }}/prep
+          CLIP: ${{ matrix.clip.clip }}
+        run: |
+          set -o pipefail
+          xvfb-run -a "$HOME/blender-bin/blender" -b --python-exit-code 1 -P "$EP/build_scenes.py" -- "$WORK" "$CLIP" 2>&1 | tee "$RUNNER_TEMP/bake_${CLIP}.log"
+          test -s "$WORK/scenes/${CLIP}.blend"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-scene-${{ matrix.clip.clip }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/prep/scenes/${{ matrix.clip.clip }}.blend
+          retention-days: 3
+  render:
+    needs: [prepare, bake]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJson(needs.prepare.outputs.render_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore Blender 4.5 LTS
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-bin
+          key: blender-4.5.18-linux-x64-ep01v2
+      - name: Install Blender 4.5 LTS headless dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1 libegl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xvfb xauth xz-utils
+          if [ ! -x "$HOME/blender-bin/blender" ]; then
+            curl -fSL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            mkdir -p "$HOME/blender-bin"
+            tar -xf /tmp/blender.tar.xz -C /tmp
+            cp -a /tmp/blender-4.5.18-linux-x64/. "$HOME/blender-bin/"
+            rm -f /tmp/blender.tar.xz
+          fi
+      - name: Download baked short clips and manifest
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ep01-scene-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/scenes
+      - uses: actions/download-artifact@v4
+        with:
+          name: ep01-manifest
+          path: ${{ runner.temp }}/scenes
+      - name: Render frames ${{ matrix.chunk.first }} through ${{ matrix.chunk.last }}
+        env:
+          SCENES: ${{ runner.temp }}/scenes
+        run: |
+          set -o pipefail
+          xvfb-run -a "$HOME/blender-bin/blender" -b --python-exit-code 1 -P "$EP/render_chunk.py" -- "$SCENES" "${{ matrix.chunk.first }}" "${{ matrix.chunk.last }}" "$RUNNER_TEMP/frames" 2>&1 | tee "$RUNNER_TEMP/render_${{ matrix.chunk.shard }}.log"
+          test "$(find "$RUNNER_TEMP/frames" -name 'frame_*.png' | wc -l)" -eq $(( ${{ matrix.chunk.last }} - ${{ matrix.chunk.first }} + 1 ))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-frames-${{ matrix.chunk.shard }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/frames/frame_*.png
+          retention-days: 1
+  mux:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install muxing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: ep01-audio-text
+          path: ${{ runner.temp }}/prep
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ep01-frames-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/frames
+      - name: Mux once, cap under 35 MB, and validate output
+        id: mux
+        env:
+          WORK: ${{ runner.temp }}/prep
+          FRAMES: ${{ runner.temp }}/frames
+        run: python "$EP/compose_review.py" "$WORK" "$FRAMES"
+      - name: Publish review files as Actions artifacts only
+        run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          WORK="$RUNNER_TEMP/prep"
+          cp "$WORK/ep01_ai_facts_v2_review_1080x1920_30fps.mp4" "$RUNNER_TEMP/review/"
+          cp "$WORK/review_sheet.png" "$WORK/review_report.json" "$RUNNER_TEMP/review/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep01-v2-review-mp4
+          if-no-files-found: error
+          path: ${{ runner.temp }}/review
+          retention-days: 14

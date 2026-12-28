@@ -2,7 +2,7 @@ name: Episode 1 v2 preflight
 on:
   push:
     branches: [preview/ep01-v2]
-    paths: ['episodes/ep01_ai_facts_v2/**', '.github/workflows/ep01-v2.yml']
+    paths: ['episodes/ep01_ai_facts_v2/preflight.trigger']
 permissions:
   contents: read
 jobs:
