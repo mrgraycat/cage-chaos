@@ -1,13 +1,9 @@
 {
   "character": "Hamedes",
+  "real_name_rule": "Hamedes is the ONLY character who ever gets his own name right. Hamedes always calls himself 'Hamedes' and never calls himself a wrong name. Only Benny (the human owner) calls him wrong names.",
   "running_gag": "Only Hamedes actually knows his real name. In EVERY episode, Benny calls Hamedes TWO completely different wrong names at two separate moments (never repeating the same wrong name twice in a video or back-to-back across episodes), progressively pissing Hamedes off more each time. Hamedes has zero chill and fires back harder with a cheeky Butcher-style roast each time, while Benny and Lorenza stay oblivious and Barkimedes is the ONLY one who actually understands Hamedes (reacting with barks and exaggerated expressions only, never talking).",
-  "classics_already_used": [
-    "Hamercules",
-    "Hamonculus",
-    "Hamdaddy",
-    "Hamageddon",
-    "Hamzilla"
-  ],
+  "two_different_wrong_names_per_episode": true,
+  "never_repeat_a_wrong_name": true,
   "wrong_names_pool": [
     "Hamlet",
     "Hambone",
@@ -30,12 +26,51 @@
     "Ham-dini",
     "Ham-a-lam-a-ding-dong"
   ],
+  "pool_size": 20,
+  "episode_usage": {
+    "ep01_ai_facts": {
+      "wrong_name_1_opener": "Hamborghini",
+      "wrong_name_2_outro": "Hambone",
+      "status": "RESERVED for Episode 1. Never reuse either name in any later episode."
+    }
+  },
+  "used_wrong_names": [
+    "Hamborghini",
+    "Hambone"
+  ],
+  "available_for_future_episodes": [
+    "Hamlet",
+    "Ham Solo",
+    "Hamnibal",
+    "Hamdalf",
+    "Hambo",
+    "Hamurai",
+    "Hamsterdam",
+    "Hamtaro",
+    "Hambino",
+    "Hamstrung",
+    "Hamuel",
+    "Hampocalypse",
+    "Hamwich",
+    "Ham-inator",
+    "Hamstroyer",
+    "Hamnado",
+    "Ham-dini",
+    "Ham-a-lam-a-ding-dong"
+  ],
+  "retired_classics_do_not_use": [
+    "Hamercules",
+    "Hamonculus",
+    "Hamdaddy",
+    "Hamageddon",
+    "Hamzilla"
+  ],
+  "retired_note": "Older nicknames from before the list was locked (also includes 'Hamzilla', the legacy line in the all-cast reference clip where Hamedes wrongly called himself Hamzilla). Treat them as already used: do not pick them for new episodes.",
+  "how_to_use": "Each new episode: pick TWO different names from available_for_future_episodes, use #1 in the 0-5s opener and #2 in the outro, then add them to episode_usage and used_wrong_names and remove them from available_for_future_episodes.",
   "example_snark_comebacks": [
     "It's Hamedes, ya bloody imbecile!",
-    "Hamedes, mate\u2014how hard is it, ya absolute muppet?",
+    "Hamedes, mate—how hard is it, ya absolute muppet?",
     "Oi, it's Hamedes, you daft pillock!",
     "Say Hamedes one time, Benny, I dare ya, ya mug!"
-  ],
-  "two_different_wrong_names_per_episode": true,
-  "never_repeat_a_wrong_name": true
+  ]
 }

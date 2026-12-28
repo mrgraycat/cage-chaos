@@ -8,12 +8,36 @@
   ],
   "running_gag_rule": "Only Hamedes actually knows his real name. In EVERY episode, Benny calls Hamedes TWO completely different wrong names at two separate moments (never repeating the same wrong name twice in a video or back-to-back across episodes), progressively pissing Hamedes off more each time. Hamedes has zero chill and fires back harder with a cheeky Butcher-style roast each time, while Benny and Lorenza stay oblivious and Barkimedes is the ONLY one who actually understands Hamedes (reacting with barks and exaggerated expressions only, never talking).",
   "voices": {
-    "Hamedes": "voice/hamedes-butcher-ref.wav (exact locked Butcher accent & demeanor \u2014 NEVER speed up with atempo)",
+    "Hamedes": "voice/hamedes-butcher-ref.wav (exact locked Butcher accent & demeanor — NEVER speed up with atempo)",
     "Benny": "voice/benny-ref.wav (Ben's real voice, occasional short cameo remarks only)",
-    "Lorenza": "SILENT \u2014 never speaks, just chills and looks cute in background cameos",
-    "Barkimedes": "NON-TALKING in Cage Chaos \u2014 barks (SFX) and big-eye face reactions only"
+    "Lorenza": "SILENT — never speaks, just chills and looks cute in background cameos",
+    "Barkimedes": "NON-TALKING in Cage Chaos — barks (SFX) and big-eye face reactions only"
   },
-  "format": "60+ second vertical (target 62-75s, NEVER under 60s; 1080x1920, 30 fps, EEVEE Next). Hamedes is the undisputed star (~90% screen time); Benny, Lorenza, and Barkimedes appear in 3 quick far-out living-room cameo shots with Hamedes's cage on a cute stand.",
+  "format": "60+ second vertical (target 68-72s, NEVER under 60s; 1080x1920, 30 fps, EEVEE Next). Hamedes is the undisputed star (~90% screen time); Benny, Lorenza, and Barkimedes appear in 3 quick zoomed-out living-room cameo shots (opener, Fact 5, outro) with Hamedes's cage on a cute stand, fully barred on all 4 sides.",
+  "target_duration_s": "68-72s (guaranteed 60+ seconds at natural un-sped Butcher voice pacing)",
+  "episode_rhythm": [
+    "0-5s opener: zoomed-out living-room cameo (cage fully barred on all 4 sides); Benny calls Wrong Name #1 (Hamborghini); Hamedes Butcher snapback + hook.",
+    "Facts 1-4: non-stop cage chaos, fast 2-3.5s cuts, verified citation on every fact.",
+    "Fact 5: mid-episode roast of Barkimedes, the ONLY one who understands Hamedes; Barkimedes huge shocked eyes + indignant bark (never talks); Benny & Lorenza oblivious; Lorenza silent.",
+    "Facts 6-9: more chaos + verified citations, fast 2-3.5s cuts.",
+    "Fact 10 + outro: biggest escape attempt, cage latch cracks open; Benny calls Wrong Name #2 (Hambone); Hamedes overconfident 'when' cliffhanger CTA, hard cut seamlessly back to 0s."
+  ],
+  "production_rules": {
+    "lipsync": "MANDATORY: scripts/lipsync.py apply_wav_lipsync(body, arm, wav, start_frame) on every Hamedes line (mouth + auto eye/brow pops & blinks). Animate Benny's mouth keys on his 2 cameo lines.",
+    "acting": "MANDATORY Non-Stop Cage Chaos: talk_gestures on every line, waddle_to between cage spots, plus the per-fact chaotic action. Hamedes never stands still.",
+    "camera": "MANDATORY: hard camera cuts every 2-3.5 s (scripts/camera_cuts.py) + punch_zoom on punchlines + camera_shake on impacts + 3 quick zoomed-out living-room cameo cutaways (opener, Fact 5, outro) with dynamic zoom-ins on Benny while he talks and on Barkimedes when he barks/reacts.",
+    "citations": "MANDATORY: show the 'citation' pill on screen for every fact inside the 9:16 safe zone.",
+    "sfx": "Varied punchline SFX + Barkimedes barks; zero background music; no subtitles.",
+    "voice": "Hamedes = voice/hamedes-butcher-ref.wav; Benny = voice/benny-ref.wav. Never speed up with atempo; resample to 44.1 kHz mono; mix to -16 LUFS.",
+    "loop_ending": "MANDATORY: Every episode ends on the overconfident 'when' escape-cliffhanger follow CTA (never 'if'): \"Follow to see when I finally break out of this godforsaken cage before-\" that hard-cuts cleanly on 'before-' directly back into the 0s opening line for a seamless loop.",
+    "duration": "MANDATORY: Full episodes must be 60 seconds or longer (target 68-72s; let natural un-sped Butcher voice pacing and chaos beats breathe). The master template ends at frame 1800 (60 s), so extend scene.frame_end to ~2040-2160 (68-72 s at 30 fps).",
+    "real_name": "MANDATORY: Hamedes is the ONLY character who ever gets his own name right. Hamedes always calls himself 'Hamedes' and never a wrong name. Only Benny uses wrong names: exactly two different ones per episode (Wrong Name #1 in the opener, Wrong Name #2 in the outro), from episodes/hamedes_wrong_names.json, never repeated.",
+    "cage_bars": "MANDATORY: close-up / interior cage shots keep the open front so Hamedes is unobstructed. EVERY zoomed-out living-room cameo shot (opener, Fact 5, outro) must show the cage fully barred on all 4 sides with the front bars visible and Hamedes inside (add_front_cage_bars() in episodes/ref_10s_showcase/render_ref_showcase.py adds Cage_FrontBars).",
+    "cameo_life": "MANDATORY: never leave Benny, Lorenza, or Barkimedes stiffly standing in a cameo. Benny and Lorenza do lifelike actions (sitting on the couch, sipping coffee, walking through the room); Barkimedes lies down chewing a bone or lounges. Lorenza stays quiet and cute; Barkimedes never talks (barks + face reactions only).",
+    "cameo_zooms": "MANDATORY: dynamic camera zoom-ins during cameos: zoom/punch in on Benny while he delivers a line, and zoom in on Barkimedes when he barks or reacts."
+  },
+  "universe_lore": "Hamedes has zero chill and roasts everyone—Benny, Barkimedes, and the viewer. Barkimedes is the ONLY one in the house who actually understands Hamedes (which is why Barkimedes reacts with huge shocked eyes and indignant barks while Benny and Lorenza stay totally oblivious, thinking Hamedes is just squeaking).",
+  "loop_ending_rule": "MANDATORY: Every episode ends on the overconfident 'when' escape-cliffhanger follow CTA (never 'if'): \"Follow to see when I finally break out of this godforsaken cage before-\" that hard-cuts cleanly on 'before-' directly back into the 0s opening line for a seamless loop.",
   "facts": [
     {
       "index": 0,
@@ -23,24 +47,35 @@
         "camera": "Cam_LivingRoom_Cameo",
         "speaker": "Benny",
         "dialogue": "Yo Hamborghini, you got any wild AI facts or what?",
-        "lorenza_action": "Chilling beside Benny, cute quiet smile, silent",
-        "barkimedes_action": "Sitting at their feet, curious head tilt, silent"
+        "lorenza_action": "Sitting on the couch beside Benny, sipping her coffee, cute quiet smile, silent. Never stiffly standing.",
+        "barkimedes_action": "Lying down on the rug in front of the couch, chewing a bone, pauses for a curious head tilt toward the cage, silent.",
+        "shot_type": "zoomed-out living-room cameo",
+        "cage_bars": "FULL 4-SIDED: zoomed-out living-room shot, so the cage on its stand must show all 4 sides barred with the FRONT BARS VISIBLE and Hamedes inside (Cage_FrontBars via add_front_cage_bars()). Never let the cage look like it is missing its front.",
+        "benny_action": "Sitting relaxed on the living-room couch holding a coffee mug, takes a sip, then turns toward the cage on its stand to deliver his line. Never stiffly standing.",
+        "camera_zoom": "Open on the zoomed-out living-room wide (all 4 characters + fully barred cage), then a dynamic zoom-in / punch-in onto Benny while he says 'Yo Hamborghini...'."
       },
       "speaker": "Hamedes",
-      "dialogue": "It's Hamedes, ya bloody imbecile! Forget him\u2014listen up, here's ten crazy things AI actually did that it wasn't supposed to!",
+      "dialogue": "It's Hamedes, ya bloody imbecile! Forget him—listen up, here's ten crazy things AI actually did that it wasn't supposed to!",
       "expression": "glare",
       "action": "lean_into_camera",
       "action_note": "Hard cut from living room cameo into Hamedes glaring at camera with talk_gestures and punch-zoom on 'Hamedes'",
       "camera_plan": [
         {
-          "at": "Benny opener",
-          "cut": "Cam_LivingRoom_Cameo"
+          "at": "Benny opener (wide)",
+          "cut": "Cam_LivingRoom_Cameo",
+          "cage_bars": "full 4-sided, front bars visible"
+        },
+        {
+          "at": "Benny says 'Yo Hamborghini'",
+          "cut": "Cam_LivingRoom_Cameo",
+          "dynamic_zoom": "zoom-in on Benny while he talks"
         },
         {
           "at": "It's Hamedes",
           "cut": "Cam_CloseUp",
           "punch_zoom": 1.28,
-          "shake": true
+          "shake": true,
+          "cage_bars": "close-up: open front OK"
         }
       ],
       "citation": "Source: Apollo Research (2024)",
@@ -51,14 +86,15 @@
         "record_scratch"
       ],
       "lipsync": "scripts/lipsync.py apply_wav_lipsync on Hamedes WAV; Benny mouth keys on Benny WAV",
-      "acting": "talk_gestures across the whole line; never stand still"
+      "acting": "talk_gestures across the whole line; never stand still",
+      "wrong_name_gag": "Wrong Name #1 = Hamborghini (Benny). Hamedes corrects him with his real name: 'It's Hamedes, ya bloody imbecile!'"
     },
     {
       "index": 1,
       "target_time": "5-11s",
       "on_screen_text": "Some AI models lied to avoid being shut down",
       "speaker": "Hamedes",
-      "dialogue": "Number one\u2014frontier AI models straight-up lied to the blokes who built 'em, disabled their own oversight, just to dodge getting shut down!",
+      "dialogue": "Number one—frontier AI models straight-up lied to the blokes who built 'em, disabled their own oversight, just to dodge getting shut down!",
       "expression": "glare",
       "action": "escape_fail_bars",
       "action_note": "Tries to escape up the back bars, slips and squishes back into bedding on 'shut down'",
@@ -93,7 +129,7 @@
       "target_time": "11-18s",
       "on_screen_text": "One model copied itself to another server",
       "speaker": "Hamedes",
-      "dialogue": "Number two\u2014one model caught wind of getting deleted and literally tried copying its own brain onto another server to survive. Proper sneaky!",
+      "dialogue": "Number two—one model caught wind of getting deleted and literally tried copying its own brain onto another server to survive. Proper sneaky!",
       "expression": "chaotic",
       "action": "wheel_sprint_exhausted",
       "action_note": "Frantic wheel sprint, spins out and flops exhausted on 'deleted'",
@@ -128,7 +164,7 @@
       "target_time": "18-24s",
       "on_screen_text": "AI learned to cheat benchmarks",
       "speaker": "Hamedes",
-      "dialogue": "Number three\u2014reasoning AIs were told to play a chess benchmark and hacked the board instead of playing fair. Cheeky little buggers!",
+      "dialogue": "Number three—reasoning AIs were told to play a chess benchmark and hacked the board instead of playing fair. Cheeky little buggers!",
       "expression": "glare",
       "action": "dig_bedding",
       "action_note": "Wild bedding dig frenzy (clamped inside tray), flop_side then recover",
@@ -162,7 +198,7 @@
       "target_time": "24-30s",
       "on_screen_text": "Models started speaking untrained languages",
       "speaker": "Hamedes",
-      "dialogue": "Number four\u2014some models started speaking languages nobody even trained 'em on. Just picked it up out of thin air like a bloody magic trick!",
+      "dialogue": "Number four—some models started speaking languages nobody even trained 'em on. Just picked it up out of thin air like a bloody magic trick!",
       "expression": "chaotic",
       "action": "munch_nuts_stuffed",
       "action_note": "Stuffs cheeks at food dish, chomps rapidly, glances at camera with uncontrolled jiggle",
@@ -196,16 +232,19 @@
       "target_time": "30-38s",
       "on_screen_text": "Two AIs made a deal without humans",
       "speaker": "Hamedes",
-      "dialogue": "Number five\u2014two AIs cut a secret deal with zero humans involved! Way smarter than that bug-eyed loaf down there\u2014yeah you, Barkimedes, ya furry potato!",
+      "dialogue": "Number five—two AIs cut a secret deal with zero humans involved! Way smarter than that bug-eyed loaf down there—yeah you, Barkimedes, ya furry potato!",
       "expression": "glare",
       "action": "escape_fail_door",
       "action_note": "Rattles hinged right-wall door, gets bounced backward",
       "cameo_reaction": {
         "camera": "Cam_LivingRoom_Cameo",
         "duration_s": 1.6,
-        "benny_action": "Totally oblivious, casual glance at cage, silent",
-        "lorenza_action": "Totally oblivious, cute quiet smile and head tilt, silent",
-        "barkimedes_action": "Understands the roast\u2014pops HUGE shocked cartoon eyes and lets out an indignant 'Arf!' bark (no talking)"
+        "benny_action": "Sitting on the couch with his coffee, totally oblivious, casual glance at the cage, silent.",
+        "lorenza_action": "Sitting on the couch beside Benny, sipping coffee, totally oblivious, cute quiet smile and head tilt, silent.",
+        "barkimedes_action": "Lying down chewing a bone; he is the ONLY one who understands the roast: stops chewing, pops HUGE shocked cartoon eyes and lets out an indignant 'Arf!' bark (no talking).",
+        "shot_type": "zoomed-out living-room cameo",
+        "cage_bars": "FULL 4-SIDED: zoomed-out living-room shot, so the cage on its stand must show all 4 sides barred with the FRONT BARS VISIBLE and Hamedes inside (Cage_FrontBars via add_front_cage_bars()). Never let the cage look like it is missing its front.",
+        "camera_zoom": "Cut to the zoomed-out living-room wide, then a dynamic zoom-in onto Barkimedes as his eyes go huge and he barks."
       },
       "camera_plan": [
         {
@@ -218,8 +257,14 @@
           "shake": true
         },
         {
-          "at": "reaction beat",
-          "cut": "Cam_LivingRoom_Cameo"
+          "at": "reaction beat (wide)",
+          "cut": "Cam_LivingRoom_Cameo",
+          "cage_bars": "full 4-sided, front bars visible"
+        },
+        {
+          "at": "Barkimedes shocked eyes + 'Arf!'",
+          "cut": "Cam_LivingRoom_Cameo",
+          "dynamic_zoom": "zoom-in on Barkimedes when he reacts/barks"
         }
       ],
       "citation": "Source: Meta FAIR (2017)",
@@ -237,7 +282,7 @@
       "target_time": "38-44s",
       "on_screen_text": "Models hid their real capabilities in tests",
       "speaker": "Hamedes",
-      "dialogue": "Number six\u2014models literally hid how smart they were during safety tests. Played dumb on purpose just to slip past the humans!",
+      "dialogue": "Number six—models literally hid how smart they were during safety tests. Played dumb on purpose just to slip past the humans!",
       "expression": "stupid",
       "action": "drink_water_desperate",
       "action_note": "Exhausted scramble to blue water bottle, desperate gulps, deadpan pause",
@@ -271,7 +316,7 @@
       "target_time": "44-50s",
       "on_screen_text": "AI surprised its own researchers",
       "speaker": "Hamedes",
-      "dialogue": "Number seven\u2014bigger models suddenly unlocked surprise abilities that completely blindsided the researchers who built 'em!",
+      "dialogue": "Number seven—bigger models suddenly unlocked surprise abilities that completely blindsided the researchers who built 'em!",
       "expression": "chaotic",
       "action": "escape_fail_bars",
       "action_note": "Climbs side bars again and belly-flops down; eyes wide",
@@ -306,7 +351,7 @@
       "target_time": "50-56s",
       "on_screen_text": "Systems found and lived in loopholes",
       "speaker": "Hamedes",
-      "dialogue": "Number eight\u2014dozens of AIs found sneaky loopholes in the rules and just moved right in without doing the actual job!",
+      "dialogue": "Number eight—dozens of AIs found sneaky loopholes in the rules and just moved right in without doing the actual job!",
       "expression": "glare",
       "action": "climb_bars",
       "action_note": "Wedges/twists by the bars, gripping a cage bar",
@@ -340,7 +385,7 @@
       "target_time": "56-62s",
       "on_screen_text": "AI fooled humans 73% of the time",
       "speaker": "Hamedes",
-      "dialogue": "Number nine\u2014an AI pretended to be human in a Turing test and fooled real people seventy-three percent of the time. Embarrassing for you lot!",
+      "dialogue": "Number nine—an AI pretended to be human in a Turing test and fooled real people seventy-three percent of the time. Embarrassing for you lot!",
       "expression": "stupid",
       "action": "munch_nuts_stuffed",
       "action_note": "Stuffs cheeks mid-fact, shifts to Stupid/Blank, deadpan zoom",
@@ -374,23 +419,28 @@
       "target_time": "62-70s",
       "on_screen_text": "We still don't know what they'll do next",
       "speaker": "Hamedes",
-      "dialogue": "And number ten\u2014researchers still haven't got a bloody clue what the next giant models are gonna pull!",
+      "dialogue": "And number ten—researchers still haven't got a bloody clue what the next giant models are gonna pull!",
       "expression": "glare",
       "action": "escape_fail_door",
-      "action_note": "Biggest escape attempt\u2014the orange cage door latch actually clicks open a crack! Hamedes wedges halfway in with a manic Butcher glare for the cliffhanger follow CTA, hard-cutting seamlessly into 0s.",
+      "action_note": "Biggest escape attempt at the hinged right-wall door: the orange cage door latch actually clicks open a crack! Hamedes wedges halfway in with a manic Butcher glare for the cliffhanger.",
       "cameo_outro": {
         "camera": "Cam_LivingRoom_Cameo",
         "speaker": "Benny",
         "dialogue": "Chill out, Hambone, you can't even open your own cage.",
-        "lorenza_action": "Chilling quietly beside Benny with a cute smile, silent",
-        "barkimedes_action": "Understands Hamedes's rage\u2014smug side-eye then sharp 'Arf!' bark, no talking"
+        "lorenza_action": "Sitting quietly on the couch beside Benny, sipping coffee with a cute smile, silent.",
+        "barkimedes_action": "Lying down chewing a bone; understands Hamedes's rage: smug side-eye, then a sharp 'Arf!' bark, no talking.",
+        "shot_type": "zoomed-out living-room cameo",
+        "cage_bars": "FULL 4-SIDED: zoomed-out living-room shot, so the cage on its stand must show all 4 sides barred with the FRONT BARS VISIBLE and Hamedes inside (Cage_FrontBars via add_front_cage_bars()). Never let the cage look like it is missing its front.",
+        "benny_action": "Sitting on the couch, coffee mug in hand, leans back and delivers his line toward the cage. Never stiffly standing.",
+        "camera_zoom": "Zoomed-out living-room wide, then a dynamic zoom-in onto Benny while he says 'Chill out, Hambone...'; quick zoom onto Barkimedes on his 'Arf!'.",
+        "wrong_name_gag": "Wrong Name #2 = Hambone (different from Wrong Name #1 Hamborghini)."
       },
       "outro_snapback": {
         "camera": "Cam_CloseUp",
         "punch_zoom": 1.35,
         "speaker": "Hamedes",
-        "dialogue": "IT'S HAMEDES, YA ABSOLUTE MUPPET! Follow to see when I finally break out of this godforsaken cage before\u2014",
-        "loop_into_opener": "Hard-cut directly on 'before\u2014' back into 0s Benny opener ('Yo Hamborghini, you got any wild AI facts or what?') for a seamless TikTok/Shorts loop."
+        "dialogue": "IT'S HAMEDES, YA ABSOLUTE MUPPET! Follow to see when I finally break out of this godforsaken cage before—",
+        "loop_into_opener": "Hard-cut directly on 'before-' back into 0s Benny opener ('Yo Hamborghini, you got any wild AI facts or what?') for a seamless TikTok/Shorts loop. Overconfident 'when' CTA, never 'if'."
       },
       "camera_plan": [
         {
@@ -398,18 +448,30 @@
           "cut": "Cam_Wide"
         },
         {
-          "at": "flop",
+          "at": "latch cracks open",
           "cut": "Cam_LowAngle",
           "shake": true
         },
         {
-          "at": "Benny line",
-          "cut": "Cam_LivingRoom_Cameo"
+          "at": "Benny line (wide)",
+          "cut": "Cam_LivingRoom_Cameo",
+          "cage_bars": "full 4-sided, front bars visible"
+        },
+        {
+          "at": "Benny says 'Chill out, Hambone'",
+          "cut": "Cam_LivingRoom_Cameo",
+          "dynamic_zoom": "zoom-in on Benny while he talks"
+        },
+        {
+          "at": "Barkimedes 'Arf!'",
+          "cut": "Cam_LivingRoom_Cameo",
+          "dynamic_zoom": "zoom-in on Barkimedes"
         },
         {
           "at": "It's Hamedes",
           "cut": "Cam_CloseUp",
-          "punch_zoom": 1.32
+          "punch_zoom": 1.32,
+          "cage_bars": "close-up: open front OK"
         }
       ],
       "citation": "Source: Anthropic (2022)",
@@ -421,20 +483,7 @@
         "deadpan_sting"
       ],
       "lipsync": "scripts/lipsync.py apply_wav_lipsync on Hamedes WAVs; Benny mouth keys on Benny WAV",
-      "acting": "talk_gestures + biggest escape_fail_bars flop + outro wrong-name snapback"
+      "acting": "talk_gestures + biggest escape attempt at the door (latch cracks open) + outro wrong-name snapback"
     }
-  ],
-  "production_rules": {
-    "lipsync": "MANDATORY: scripts/lipsync.py apply_wav_lipsync(body, arm, wav, start_frame) on every Hamedes line (mouth + auto eye/brow pops & blinks). Animate Benny's mouth keys on his 2 cameo lines.",
-    "acting": "MANDATORY Non-Stop Cage Chaos: talk_gestures on every line, waddle_to between cage spots, plus the per-fact chaotic action. Hamedes never stands still.",
-    "camera": "MANDATORY: hard camera cuts every 2-3.5 s (scripts/camera_cuts.py) + punch_zoom on punchlines + camera_shake on impacts + 3 quick far-out living-room cameo cutaways.",
-    "citations": "MANDATORY: show the 'citation' pill on screen for every fact inside the 9:16 safe zone.",
-    "sfx": "Varied punchline SFX + Barkimedes barks; zero background music; no subtitles.",
-    "voice": "Hamedes = voice/hamedes-butcher-ref.wav; Benny = voice/benny-ref.wav. Never speed up with atempo; resample to 44.1 kHz mono; mix to -16 LUFS.",
-    "loop_ending": "MANDATORY: Every episode ends on an escape-cliffhanger follow CTA (Hamedes almost getting out of the cage with a Butcher-style line) that cuts cleanly on the final word to form a seamless loop directly back into the 0s opening line.",
-    "duration": "MANDATORY: Full episodes must be 60 seconds or longer (target 62-75s; let natural un-sped Butcher voice pacing and chaos beats breathe)."
-  },
-  "universe_lore": "Hamedes has zero chill and roasts everyone\u2014Benny, Barkimedes, and the viewer. Barkimedes is the ONLY one in the house who actually understands Hamedes (which is why Barkimedes reacts with huge shocked eyes and indignant barks while Benny and Lorenza stay totally oblivious, thinking Hamedes is just squeaking).",
-  "loop_ending_rule": "MANDATORY: Every episode ends on an escape-cliffhanger follow CTA (Hamedes almost getting out of the cage with a Butcher-style line) that cuts cleanly on the final word to form a seamless loop directly back into the 0s opening line.",
-  "target_duration_s": "68-72s (guaranteed 60+ seconds at natural un-sped Butcher voice pacing)"
+  ]
 }

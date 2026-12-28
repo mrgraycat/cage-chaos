@@ -1,6 +1,8 @@
 # Cage Chaos — Production Playbook (for Ben & Freemilk)
 
-Vertical **"Crazy 10 facts"** shorts (~60 s) starring **Hamedes**, a cute stylized 3D hamster who lives in one locked cage and delivers every fact in his locked Butcher-style voice. This repo holds everything needed so both of us make 100% consistent episodes.
+> **Freemilk: start with [`START_HERE_FREEMILK.md`](START_HERE_FREEMILK.md).** It is the single master guide for the Episode 1 v2 remake: Git workflow, file map, every locked rule, the reference pipeline, and the mandatory audit checklist. If an older section below disagrees with it, `START_HERE_FREEMILK.md` and the **Permanent Locked Rules** (section 16) win.
+
+Vertical **"Crazy 10 facts"** shorts (**60+ seconds, target 68–72 s**) starring **Hamedes**, a cute stylized 3D hamster who lives in one locked cage and delivers every fact in his locked Butcher-style voice. This repo holds everything needed so both of us make 100% consistent episodes.
 
 Locked brief: [`PRODUCTION_BRIEF.md`](PRODUCTION_BRIEF.md)
 
@@ -21,7 +23,18 @@ Locked brief: [`PRODUCTION_BRIEF.md`](PRODUCTION_BRIEF.md)
 | `scripts/render_previews.py` | Renders the cage master preview and the reactions sheet |
 | `voice/` | Locked Butcher voice reference, config, and `generate_voice.py` |
 | `previews/` | Locked reference sheets + cage previews |
-| `episodes/` | One folder per episode (created by you, e.g. `episodes/ep01_black_holes/`) |
+| `rigs/benny.blend`, `rigs/lorenza.blend`, `rigs/barkimedes.blend` | Cameo rigs: Benny (talks occasionally), Lorenza (silent), Barkimedes (barks/reactions only) |
+| `sets/living_room.blend` | Living-room set for the zoomed-out cameo shots (collection `living_room`) |
+| `scripts/lipsync.py` | WAV-driven lip-sync + blinks + eye/brow pops (section 13.1) |
+| `scripts/camera_cuts.py` | The 6 fast-cut cameras (section 13.2) |
+| `scripts/build_benny.py`, `scripts/build_lorenza.py`, `scripts/cast_lowpoly_lib.py` | Cameo build scripts + shared low-poly library |
+| `voice/benny-ref.wav` | Ben's real voice reference for Benny's short cameo lines |
+| `episodes/ep01_ai_facts_script.json` | **Episode 1 v2 script** (68–72 s, all locked rules built in) |
+| `episodes/hamedes_wrong_names.json` | 20 wrong names; marks Episode 1's reserved names (Hamborghini, Hambone) |
+| `episodes/ref_10s_showcase/` | Working all-cast reference pipeline + `HOW_TO_BUILD_AND_UPLOAD.md` |
+| `exports/ready-to-publish/` | Finished MP4s (reference video + legacy v1 Episode 1) |
+| `START_HERE_FREEMILK.md` | **Master onboarding + Episode 1 v2 build guide for Freemilk** |
+| `episodes/` | One folder per episode (e.g. the legacy v1 folder `episodes/ep01_ai_facts/`) |
 
 ---
 
@@ -39,11 +52,11 @@ Locked output spec (already set in the master): **1080×1920**, **30 fps**, EEVE
 
 Headless render of an episode file:
 ```bash
-blender -b episodes/ep01_black_holes/ep01.blend -o //render/frame_#### -F PNG -s 1 -e 1800 -a
+blender -b episodes/<episode_folder>/ep01.blend -o //render/frame_#### -F PNG -s 1 -e 1800 -a
 ```
 Headless Python (animation / baking):
 ```bash
-blender -b episodes/ep01_black_holes/ep01.blend -P episodes/ep01_black_holes/animate.py
+blender -b episodes/<episode_folder>/ep01.blend -P episodes/<episode_folder>/animate.py
 ```
 
 ---
@@ -53,19 +66,21 @@ blender -b episodes/ep01_black_holes/ep01.blend -P episodes/ep01_black_holes/ani
 Never edit `templates/cage_chaos_master.blend` directly.
 
 ```bash
-mkdir -p episodes/ep01_black_holes
-cp templates/cage_chaos_master.blend episodes/ep01_black_holes/ep01.blend
+mkdir -p episodes/<episode_folder>
+cp templates/cage_chaos_master.blend episodes/<episode_folder>/ep01.blend
 ```
 
-The master opens at frame 1, cute neutral, Soft Body **unbaked**, frames 1–1800 (60 s at 30 fps), active camera `Cam_Wide` (plus `Cam_Medium`, `Cam_CloseUp`, `Cam_LowAngle`, `Cam_Wheel`, `Cam_Bottle`; see section 13).
+The master opens at frame 1, cute neutral, Soft Body **unbaked**, frames 1–1800 (60 s at 30 fps; for a 68–72 s episode extend `scene.frame_end` to about 2040–2160), active camera `Cam_Wide` (plus `Cam_Medium`, `Cam_CloseUp`, `Cam_LowAngle`, `Cam_Wheel`, `Cam_Bottle`; see section 13).
 
-Episode structure (~60 s, 10 facts):
+Episode structure (**60+ seconds, target 68–72 s**, 10 facts). This is the permanent locked rhythm (full detail in section 16):
 
 | Time | Beat |
 |---|---|
-| 0–3 s | Hook: Hamedes already mid-reaction, bold topic text |
-| 3–55 s | 10 facts, ~5–6 s each: fact text appears, Butcher line, one clear soft-body reaction on the punch |
-| 55–60 s | Landing / loop point, final Butcher line |
+| 0–5 s | Zoomed-out living-room cameo (cage fully barred on all 4 sides): Benny calls Hamedes **Wrong Name #1**; Hamedes Butcher snapback + hook |
+| Facts 1–4 | Non-stop cage chaos, fast 2–3.5 s cuts, verified citation on every fact |
+| Fact 5 | Mid-episode roast of Barkimedes (the only one who understands him): huge shocked eyes + indignant bark; Benny & Lorenza oblivious |
+| Facts 6–9 | More chaos + verified citations |
+| Fact 10 + outro | Biggest escape attempt, latch cracks open; Benny calls **Wrong Name #2**; overconfident **"when"** cliffhanger CTA, hard cut seamlessly back to 0 s |
 
 ---
 
@@ -213,7 +228,7 @@ Write the episode lines to JSON:
 
 Generate:
 ```bash
-.venv/bin/python voice/generate_voice.py episodes/ep01_black_holes/lines.json --out episodes/ep01_black_holes/voice
+.venv/bin/python voice/generate_voice.py episodes/<episode_folder>/lines.json --out episodes/<episode_folder>/voice
 ```
 The script prints each line's median F0 and warns if it is outside 162–182 Hz; re-roll that line with a different `seed`.
 
@@ -225,16 +240,16 @@ The script prints each line's median F0 and warns if it is outside 162–182 Hz;
 - **Audio:** dry Butcher voice, **no music**, only light punchline SFX (boing, thud, squeak, wheel whir) timed to reactions.
 - Put frames, voice and SFX together and export H.264/AAC at **-16 LUFS**:
 ```bash
-ffmpeg -y -framerate 30 -i episodes/ep01_black_holes/render/frame_%04d.png \
-  -i episodes/ep01_black_holes/audio/mix.wav \
+ffmpeg -y -framerate 30 -i episodes/<episode_folder>/render/frame_%04d.png \
+  -i episodes/<episode_folder>/audio/mix.wav \
   -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 30 \
   -c:a aac -b:a 192k -ar 44100 -shortest -movflags +faststart \
-  episodes/ep01_black_holes/ep01_final.mp4
+  episodes/<episode_folder>/ep01_final.mp4
 ```
 Check loudness:
 ```bash
-ffmpeg -i episodes/ep01_black_holes/ep01_final.mp4 -af loudnorm=I=-16:TP=-1.5:print_format=summary -f null -
+ffmpeg -i episodes/<episode_folder>/ep01_final.mp4 -af loudnorm=I=-16:TP=-1.5:print_format=summary -f null -
 ```
 
 ---
@@ -242,7 +257,7 @@ ffmpeg -i episodes/ep01_black_holes/ep01_final.mp4 -af loudnorm=I=-16:TP=-1.5:pr
 ## 10. Hamedes Personality, Accent & Writing Style Guide
 
 - **Who he is:** real name **Hamedes**. His owner calls him ridiculous nicknames like **Hamercules**, **Hamonculus**, **Hamdaddy**.
-- **Running gag — invent new "Ham-" nicknames.** Fresh, ridiculous Ham- nicknames are a signature joke. Keep inventing new ones for every video, beyond the classics, e.g. **Hamageddon, Hamborghini, Hamurai, Hamsteroid, Ham Solo, Hamlet**, Hamsterdam, Hamlock Holmes, Abraham Hamincoln…
+- **Running gag — wrong names.** Benny calls Hamedes ridiculous "Ham-" nicknames, and Hamedes snaps back with his real name. **Hamedes is the ONLY character who ever gets his own name right**: he always calls himself **Hamedes** and never a wrong name. Benny uses exactly **two different wrong names per episode**, picked from `episodes/hamedes_wrong_names.json` and never repeated (see section 16).
 - **Demeanor:** dry, swaggering, blunt, witty, unsoftened **Butcher-style** attitude with a **Cockney-tinged** accent. Signature words: *"mate"*, *"bloody"*, *"proper"*, *"bollocks"*, *"diabolical"*, *"sunshine"*, *"oi"*, *"listen here"*, *"ya"*.
 - **Rhythm:** short, punchy **5–6 second** fact deliveries with a sharp comedic bite. Setup, fact, sting.
 - **Original character:** inspired by that demeanor and cadence only. Never soften him into a generic cute cartoon hamster, and keep scripts original with **no references to The Boys**.
@@ -268,7 +283,7 @@ Example 10-facts lines (match this rhythm and delivery):
 - [ ] Props animated through their pivots (`Wheel_Spin_Pivot`, `WaterBottle_Root`, `Bedding_Tufts`, `Cage_Door_Pivot`, `FoodBowl_Root`)
 - [ ] Every line in the locked Butcher voice (section 8) and written in his style (section 10)
 - [ ] Bold fact text, no music, light punchline SFX, final export H.264/AAC at -16 LUFS
-- [ ] ~60 s, strong hook in the first 3 seconds
+- [ ] 60+ seconds (target 68–72 s) following the locked rhythm in section 16, plus every box in the mandatory audit checklist there
 
 ---
 
@@ -285,8 +300,9 @@ python3 scripts/compose_reactions_sheet.py                        # -> previews/
 
 ## Episode 1 Script & Ready-to-Publish Exports
 
-- **First episode script:** `episodes/ep01_ai_facts_script.json` (*10 Crazy Facts About AI Doing Things It Shouldn't*, featuring the **Hamageddon** nickname gag, `dig_bedding` and `drink_water` prop beats, explicit expression tags, and 60-second vertical pacing).
-- **Where to drop finished videos:** `exports/ready-to-publish/` — follow `exports/ready-to-publish/README.md` for the exact TikTok / YouTube Shorts FFmpeg encoding command (`1080x1920`, `30 fps`, H.264 `yuv420p`, `-crf 20`, AAC `44100 Hz`, `-16 LUFS`, `-movflags +faststart`, under 50 MB so `git push` works cleanly).
+- **Episode 1 v2 script:** `episodes/ep01_ai_facts_script.json` (*10 Crazy Facts About AI Doing Things It Shouldn't*, 68–72 s). Benny uses Wrong Name #1 **Hamborghini** in the opener and Wrong Name #2 **Hambone** in the outro; Hamedes always says his own name correctly.
+- **Legacy v1 (do not reuse):** `episodes/ep01_ai_facts/` and `exports/ready-to-publish/ep01_ai_facts_1080x1920_30fps.mp4` (62 s) are the first Episode 1 render Ben reviewed. Its voice lines include Hamedes saying *"they call me Hamageddon"*, which breaks the Hamedes-only-real-name rule. Use it only to see what to improve.
+- **Where to drop finished videos:** `exports/ready-to-publish/` — follow `exports/ready-to-publish/README.md` for the exact TikTok / YouTube Shorts FFmpeg encoding command (`1080x1920`, `30 fps`, H.264 `yuv420p`, `-crf 20`, AAC `44100 Hz`, `-16 LUFS`, `-movflags +faststart`, keep each MP4 under ~35–40 MB; GitHub warns above 50 MB and hard-rejects above 100 MB).
 - **Strict separation rule:** This repository is 100% standalone. Never mix assets, scripts, voices, or commits with `Frog-Swamp` or `swampbossfrog`.
 
 
@@ -370,6 +386,9 @@ Use varied punchline SFX and don't repeat the same squish/boing on consecutive b
   - Their little French Bulldog (approved white-snout heterochromia 3D rig — keep untouched).
   - **Cannot talk in the Cage Chaos universe** — only makes occasional barks (SFX) and cute/shocked face reactions in background cameos.
 - **Far-Out Cameo Staging**: For wide/far-away shots showing Benny, Lorenza, or Barkimedes reacting outside the cage, place Hamedes's cage on a cute stand inside the house/living-room background rather than overcrowding the cage close-ups.
+- **Lived-in cameos (mandatory):** never leave Benny, Lorenza or Barkimedes stiffly standing. Benny and Lorenza sit on the couch, sip coffee or walk through the room; Barkimedes lies down chewing a bone or lounges. Use dynamic zoom-ins on Benny while he talks and on Barkimedes when he barks or reacts.
+- **Front bars (mandatory):** every zoomed-out living-room shot shows the cage fully barred on all 4 sides with the front bars visible; close-ups keep the open front.
+- **Living-room set:** `sets/living_room.blend` (collection `living_room`).
 - **Previews**: `previews/benny_lorenza_turnaround.png` and `previews/cage_chaos_cast_lineup.png`.
 
 ---
@@ -383,73 +402,77 @@ Use varied punchline SFX and don't repeat the same squish/boing on consecutive b
 
 ## 16. Permanent Locked Episode Rules + Mandatory Audit (Ben, Dec 28, 2026)
 
+These rules are permanent and override any older guidance that conflicts with them. The same rules and checklist are in [`START_HERE_FREEMILK.md`](START_HERE_FREEMILK.md) and `PRODUCTION_BRIEF.md`.
 
-These rules are permanent and override any older guidance that conflicts with them.
-
-### 1. Permanent 60+ second (68–72 s) 10-fact episode rhythm
+### 16.1 Length and 10-fact rhythm: 60+ seconds, target 68–72 s
 Every 10-fact episode runs **60 seconds or longer (target 68–72 s)** and follows this exact rhythm:
 
 | Beat | What happens |
 |---|---|
-| **0–5 s — Living-room cameo opener** | Zoomed-out living-room shot (cage fully barred, see rule 3). **Benny calls Hamedes Wrong Name #1**, Hamedes fires back with a cheeky **Butcher snapback**, and lands the **hook**. |
+| **0–5 s: living-room cameo opener** | Zoomed-out living-room shot (cage fully barred on all 4 sides, see 16.4). **Benny calls Hamedes Wrong Name #1**, Hamedes fires back with a cheeky **Butcher snapback**, and lands the **hook**. |
 | **Facts 1–4** | Fast **2–3.5 s** hard cuts, **non-stop cage chaos**, a **verified citation** on screen for every fact. |
-| **Fact 5 — Mid-episode roast of Barkimedes** | Barkimedes is **the only one who understands him**: Barkimedes reacts with **huge shocked eyes + an indignant bark**, while **Benny & Lorenza stay oblivious**. |
+| **Fact 5: mid-episode roast of Barkimedes** | Barkimedes is **the only one who understands him**. He reacts with **huge shocked eyes + an indignant bark** and **never talks**, while **Benny & Lorenza stay oblivious** and Lorenza stays silent. |
 | **Facts 6–9** | More chaos + verified citations, fast 2–3.5 s cuts. |
-| **Fact 10 + Outro — Cliffhanger loop** | Big escape attempt where the **latch cracks open**, **Benny calls him Wrong Name #2**, and Hamedes explodes with the overconfident **"when"** cliffhanger CTA: *"Follow to see when I finally break out of this godforsaken cage before—"*, **hard-cutting seamlessly back into 0 s** so the video loops. |
+| **Fact 10 + outro: cliffhanger loop** | Biggest escape attempt where the **latch cracks open**, **Benny calls him Wrong Name #2**, and Hamedes explodes with the overconfident **"when"** cliffhanger CTA (never "if"): *"Follow to see when I finally break out of this godforsaken cage before—"*, **hard-cutting seamlessly back into 0 s** so the video loops. |
 
-### 2. Two unique, never-repeated wrong names per episode
-- Benny calls Hamedes **exactly two different wrong names** per episode (Wrong Name #1 in the opener, Wrong Name #2 in the outro).
-- Draw them from `episodes/hamedes_wrong_names.json` and **never repeat a wrong name** within an episode or across episodes. Record which names each episode used so later episodes don't reuse them.
-- Only Hamedes knows his real name; he always snaps back in the Butcher voice.
+### 16.2 Names
+- **Hamedes is the ONLY character who ever gets his own name right.** Hamedes always calls himself **Hamedes** and never calls himself a wrong name.
+- **Benny calls Hamedes exactly two different wrong names per episode**: Wrong Name #1 in the opener, Wrong Name #2 in the outro.
+- Pick them from `episodes/hamedes_wrong_names.json` and **never repeat a wrong name** within an episode or across episodes. That file records which names each episode used.
+- **Episode 1** uses **Wrong Name #1 = Hamborghini** and **Wrong Name #2 = Hambone**. Both are marked reserved.
+- **Legacy note:** the all-cast reference clip has an early line, *"Oi! Hamzilla here..."*, where Hamedes calls himself Hamzilla. It was recorded before this rule was locked. Copy the reference clip's animation, lip-sync, cameras and staging, **not** that line. The legacy v1 Episode 1 line *"they call me Hamageddon"* is off-limits for the same reason.
 
-### 3. Full 4-sided cage bars on zoomed-out shots
-- **Close-up / interior cage shots**: the front bars stay hidden (open front) for an unobstructed view of Hamedes — same as all the existing up-close Hamedes shots.
-- **Zoomed-out living-room / cameo shots**: the cage **MUST keep all 4 sides fully barred up (front bars visible)** with Hamedes inside, so it never looks like the cage is missing its front.
-- Implementation: the master cage has an open front by design; `render_ref_showcase.py` → `add_front_cage_bars()` adds matching front bars + front rails (`Cage_FrontBars`) in Pass B only.
+### 16.3 Lived-in cameos and dynamic zooms
+- **No stiff standing around in living-room cameos.** Every time Benny, Lorenza or Barkimedes appears, give them lifelike everyday actions: Benny or Lorenza sitting on the couch, sipping coffee, or walking through the room; Barkimedes lying down chewing a bone or lounging naturally. Lorenza stays quiet and cute.
+- **Dynamic cameo zooms:** don't hold one static wide shot through a cameo. Zoom or punch in on **Benny** while he delivers a line, and on **Barkimedes** when he barks or reacts.
 
-### 4. Animation & audio quality
+### 16.4 Full 4-sided cage bars on zoomed-out shots
+- **Close-up / interior cage shots:** the front bars stay hidden (open front) for an unobstructed view of Hamedes, as in all the existing up-close Hamedes shots.
+- **Zoomed-out living-room / cameo shots:** the cage **MUST be fully barred on all 4 sides (front bars visible)** with Hamedes inside, so it never looks like the cage is missing its front.
+- **How:** the master cage has an open front by design. `episodes/ref_10s_showcase/render_ref_showcase.py` → `add_front_cage_bars()` adds matching front bars and front rails (`Cage_FrontBars`) in the living-room Pass B only.
+
+### 16.5 Animation and audio quality
 - **Crisp WAV-driven lip-sync** on every speaking line: `scripts/lipsync.py` + the Soft Body-proof `Hamedes_MouthLive` overlay.
-- **Soft Body jiggle** alive throughout; **exaggerated cartoony eye/expression pops** (e.g. huge shocked eyes).
+- **Soft Body jiggle** stays alive throughout, and Hamedes never stands still. Use **exaggerated cartoony eye/expression pops** (for example huge shocked eyes).
 - **Fast 2–3.5 s cuts across the 6 cameras** (`Cam_Wide`, `Cam_Medium`, `Cam_CloseUp`, `Cam_LowAngle`, `Cam_Wheel`, `Cam_Bottle`) plus the living-room cameo camera.
-- **Locked Butcher voice** for Hamedes with **zero `atempo`** (never speed up or slow down the voice).
-- **Zero background music** — dry voices + punchline SFX only. No subtitles; only the citation pills.
+- **Locked Butcher voice** for Hamedes with **zero `atempo`**: never speed up or slow down the voice.
+- **Zero background music**: dry voices + punchline SFX only. No subtitles, only the citation pills.
 - **Verified real citations** on screen for every fact.
+- **File size:** keep final MP4s under ~35–40 MB. GitHub warns above 50 MB and hard-rejects above 100 MB.
 
 ---
 
-## Mandatory Pre-Render & Pre-Upload Audit Checklist (Freemilk — every episode)
+## Mandatory Pre-Render & Pre-Upload Audit Checklist (Freemilk, every episode)
 
 Run this audit **before rendering** (script/animatic stage) and again **before uploading**. Every box must pass.
 
-**Rhythm (60+ s, 68–72 s)**
-- [ ] Total runtime is **≥ 60 s** (target **68–72 s**).
+**Rhythm (60+ s, target 68–72 s)**
+- [ ] Total runtime is **≥ 60 s** (target **68–72 s**); 1080×1920, 30 fps.
 - [ ] **0–5 s**: zoomed-out living-room cameo opener; Benny calls **Wrong Name #1**; Hamedes Butcher snapback + hook.
 - [ ] **Facts 1–4**: fast 2–3.5 s cuts, non-stop cage chaos, verified citation on each fact.
-- [ ] **Fact 5**: mid-episode roast of **Barkimedes**; Barkimedes = huge shocked eyes + indignant bark; Benny & Lorenza oblivious.
+- [ ] **Fact 5**: mid-episode roast of **Barkimedes**; Barkimedes reacts with huge shocked eyes + an indignant bark and never talks; Benny & Lorenza oblivious; Lorenza silent.
 - [ ] **Facts 6–9**: more chaos + verified citations.
-- [ ] **Fact 10 + Outro**: big escape attempt, latch cracks open, Benny calls **Wrong Name #2**, Hamedes's overconfident **"when"** cliffhanger CTA (*"Follow to see when I finally break out of this godforsaken cage before—"*), hard cut seamlessly back to 0 s.
+- [ ] **Fact 10 + outro**: biggest escape attempt, latch cracks open, Benny calls **Wrong Name #2**, Hamedes's overconfident **"when"** cliffhanger CTA (*"Follow to see when I finally break out of this godforsaken cage before—"*), hard cut seamlessly back to 0 s.
 
-**Wrong names**
-- [ ] Exactly **two different** wrong names this episode, both from `episodes/hamedes_wrong_names.json`.
-- [ ] Neither name was used before in this episode or in any earlier episode.
+**Names**
+- [ ] **Hamedes-only real name:** Hamedes calls himself *Hamedes* and never a wrong name.
+- [ ] Exactly **two different** wrong names this episode, both from `episodes/hamedes_wrong_names.json`, and neither used before in this episode or any earlier episode.
 
-**Cage bars**
+**Cameo life and cage bars**
+- [ ] **Lived-in cameo cast:** Benny, Lorenza and Barkimedes do lifelike actions (sitting, walking, sipping coffee, Barkimedes lying down chewing a bone) and never stand stiffly.
+- [ ] **Dynamic zooms** on Benny while he talks and on Barkimedes when he barks or reacts.
 - [ ] Every close-up / interior cage shot: front open, Hamedes unobstructed.
 - [ ] Every zoomed-out living-room / cameo shot: cage **fully barred on all 4 sides, front bars visible**, Hamedes inside.
 
-**Animation & audio quality**
+**Animation, audio and citations**
 - [ ] Crisp WAV-driven lip-sync (`scripts/lipsync.py` + `Hamedes_MouthLive`) on every speaking line; mouth visibly moves.
-- [ ] Soft Body jiggle present; exaggerated cartoony eye/expression pops on reactions.
+- [ ] Soft Body jiggle present and baked; exaggerated cartoony eye/expression pops on reactions.
 - [ ] Fast 2–3.5 s cuts across the 6 cameras.
 - [ ] Hamedes in the locked Butcher voice; **no `atempo`** anywhere in the audio chain.
-- [ ] **Zero BGM**; punchline SFX only; no subtitles.
+- [ ] **Zero background music**; punchline SFX only; no subtitles.
 - [ ] Every fact has a **verified real citation** on screen.
-- [ ] Final export 1080×1920, 30 fps, H.264/AAC; 6-frame contact sheet inspected.
-- [ ] Show Ben the finished video **before** committing/pushing to GitHub.
+- [ ] Final export 1080×1920, 30 fps, H.264/AAC, -16 LUFS, under ~35–40 MB; contact sheet inspected.
 
-### Cameo Life, Natural Actions & Dynamic Cameo Zooms (Mandatory)
-- **Hamedes is the ONLY one who ever gets his own name right:** Hamedes ALWAYS calls himself **Hamedes** and never calls himself a wrong name (the early reference clip had a legacy "Hamzilla" line from before this lore was locked — never do that in real episodes).
-- **No stiff standing around in living-room cameos:** Every time Benny, Lorenza, or Barkimedes appears, give them lifelike everyday actions — e.g., Benny or Lorenza walking through the room, sitting on the couch, or sipping coffee, and Barkimedes lying down chewing a bone or lounging naturally.
-- **Dynamic cameo camera zooms:** Don't stay glued to one static wide shot during cameos — punch in/zoom onto **Benny** when he delivers a line, and zoom onto **Barkimedes** when he barks or reacts (especially when he's the only one who understands Hamedes's roasts).
-- [ ] **Hamedes-only real name:** Hamedes calls himself *Hamedes* (never a wrong name); only Benny/humans get it wrong (two different never-repeated wrong names per episode).
-- [ ] **Lived-in cameo cast & dynamic zooms:** Benny, Lorenza, and Barkimedes are doing lifelike actions (sitting, walking, sipping coffee, Barkimedes lying down chewing a bone — never stiffly standing), with camera zoom-ins on Benny when talking and Barkimedes when barking/reacting.
+**Delivery**
+- [ ] **Show Ben the finished video and get his approval before** committing or pushing to GitHub.
+- [ ] Commit only scripts, JSON, docs, the preview sheet and the final MP4 in `exports/ready-to-publish/`. Never commit frames, bakes or temp files.

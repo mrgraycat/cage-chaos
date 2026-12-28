@@ -16,7 +16,7 @@ import sys
 import numpy as np
 import soundfile as sf
 
-REPO = "/workspace/cage-chaos"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, wherever the repo is cloned
 EP_DIR = os.path.join(REPO, "episodes", "ref_10s_showcase")
 VOICE_DIR = os.path.join(EP_DIR, "audio", "voice")
 SFX_DIR = os.path.join(EP_DIR, "audio", "sfx")
@@ -33,7 +33,7 @@ LINES = [
         "id": "beat1_hamedes",
         "speaker": "hamedes",
         "ref": HAMEDES_REF,
-        "text": "Oi! Hamzilla here, an AI tried copying itself onto another server to dodge getting shut down!",
+        "text": "Oi! Hamzilla here, an AI tried copying itself onto another server to dodge getting shut down!",  # LEGACY reference-clip line only: Hamedes must NEVER call himself a wrong name in real episodes
         "cfg_weight": 0.72,
         "exaggeration": 0.62,
         "temperature": 0.65,

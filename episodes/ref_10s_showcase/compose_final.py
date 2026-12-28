@@ -10,7 +10,7 @@ import subprocess
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-REPO = "/workspace/cage-chaos"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, wherever the repo is cloned
 EP_DIR = os.path.join(REPO, "episodes", "ref_10s_showcase")
 TIMELINE_PATH = os.path.join(EP_DIR, "timeline.json")
 MIX_PATH = os.path.join(EP_DIR, "audio", "mix_raw.wav")

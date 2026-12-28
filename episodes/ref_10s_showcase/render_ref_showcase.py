@@ -27,7 +27,7 @@ import bpy
 import bmesh
 from mathutils import Vector, Euler
 
-REPO = "/workspace/cage-chaos"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, wherever the repo is cloned
 SCRIPTS_DIR = os.path.join(REPO, "scripts")
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
@@ -41,7 +41,7 @@ MASTER_BLEND = os.path.join(REPO, "templates", "cage_chaos_master.blend")
 BENNY_BLEND = os.path.join(REPO, "rigs", "benny.blend")
 LORENZA_BLEND = os.path.join(REPO, "rigs", "lorenza.blend")
 BARK_BLEND = os.path.join(REPO, "rigs", "barkimedes.blend")
-LIVING_ROOM_BLEND = "/workspace/barkimedes-3d/sets/living_room.blend"
+LIVING_ROOM_BLEND = os.path.join(REPO, "sets", "living_room.blend")  # vendored into this repo (was /workspace/barkimedes-3d/sets/living_room.blend)
 
 D = math.radians
 
@@ -620,6 +620,11 @@ def main():
 
     with open(TIMELINE_PATH) as fh:
         tl = json.load(fh)
+    # timeline.json stores absolute /workspace/cage-chaos paths; remap them to this clone's REPO
+    for beat in tl.get("beats", {}).values():
+        vp = beat.get("voice_path")
+        if vp and not os.path.exists(vp):
+            beat["voice_path"] = os.path.join(EP_DIR, "audio", "voice", os.path.basename(vp))
     if bake_only:
         # Build & save both ready blends (skipping still renders)
         run_pass_a_cage(tl, preview_only=True)
