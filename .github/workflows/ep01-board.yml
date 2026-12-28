@@ -1,0 +1,44 @@
+name: Report Episode 1 v2 preflight to Production Board
+on:
+  push:
+    branches: [preview/ep01-v2]
+    paths: [.github/workflows/ep01-board.yml]
+permissions:
+  actions: read
+  issues: write
+concurrency: ep01-board-161986600102
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Wait for the existing preflight and report once
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo;
+            const issue = {...repo, issue_number: 1};
+            const job = await github.rest.actions.getJobForWorkflowRun({...repo, job_id: 161986600102});
+            const target = {...repo, run_id: job.data.run_id};
+            let run;
+            do {
+              ({data: run} = await github.rest.actions.getWorkflowRun(target));
+              if (run.head_branch !== 'preview/ep01-v2' || !run.head_sha.startsWith('9bb099f')) {
+                throw Error('Unexpected preflight revision');
+              }
+              if (run.status !== 'completed') await new Promise(resolve => setTimeout(resolve, 60000));
+            } while (run.status !== 'completed');
+            const marker = `<!-- ep01-preflight-${run.id}-${run.run_attempt} -->`;
+            const previous = await github.paginate(github.rest.issues.listComments, issue);
+            if (previous.some(c => c.user.login === 'github-actions[bot]' && c.body?.includes(marker))) return;
+            const {data} = await github.rest.actions.listWorkflowRunArtifacts(target);
+            const names = ['visual-audit', 'natural-dialogue'];
+            const links = names.map(name => {
+              const artifact = data.artifacts.find(a => a.name === name && !a.expired);
+              return artifact ? `[${name}](${run.html_url}/artifacts/${artifact.id})` : `${name}: unavailable`;
+            });
+            const ready = run.conclusion === 'success' && names.every(name => data.artifacts.some(a => !a.expired && a.name === name));
+            const request = ready ? 'Director, please audit the stills and audio, including mouth visibility, rig attachments, cameo staging, cage bars, voice fidelity and pacing. Please flag any blockers here.' : 'Preflight blocked. Any available artifacts are partial. Director, please flag any issues with the available material.';
+            const body = [`[Freemilk] Episode 1 v2 preflight: **${run.conclusion}** on \`preview/ep01-v2\`. [Actions run](${run.html_url})`, links.join(' · '), request, 'Audit pending. Full matrix render on hold; no MP4 committed. Ben’s approval is required before publishing.', marker].join('\n\n');
+            const result = await github.rest.issues.createComment({...issue, body});
+            core.info(result.data.html_url);
