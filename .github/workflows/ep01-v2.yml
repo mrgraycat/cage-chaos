@@ -1,0 +1,52 @@
+name: Episode 1 v2 preflight
+on:
+  push:
+    branches: [preview/ep01-v2]
+    paths: ['episodes/ep01_ai_facts_v2/**', '.github/workflows/ep01-v2.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      EP: episodes/ep01_ai_facts_v2
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m compileall -q "$EP"
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libsndfile1 libegl1 libgl1-mesa-dri libdecor-0-0 libxkbcommon0 libxi6 libxxf86vm1 libxrender1 xvfb xauth
+          curl -fSL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          rm /tmp/blender.tar.xz
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: chatterbox-hf-weights-v1
+      - name: Record natural timing
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          python -m pip install chatterbox-tts soundfile librosa
+          python "$EP/audio_review.py" "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natural-dialogue
+          path: |
+            ${{ runner.temp }}/review/*.wav
+            ${{ runner.temp }}/review/timeline.json
+          retention-days: 5
+      - name: Bake per beat and sample shots
+        run: xvfb-run -a /tmp/blender-4.5.18-linux-x64/blender -b --python-exit-code 1 -P "$EP/preflight.py" -- "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-audit
+          path: ${{ runner.temp }}/review/audit/*.png
+          retention-days: 5
