@@ -76,14 +76,15 @@ for idx, fact in enumerate(script['facts']):
         for row in rows:
             stroke_text(d, (W//2, y), row, font, WHITE, max(8, font.size//9))
             y += lh
-    # Citation pill below the card, held above the Shorts/TikTok bottom UI.
-    citation = fact['citation']
-    cfont = ImageFont.truetype(str(font_path), 38)
-    assert d.textlength(citation, font=cfont) <= W - 2*M - 56, citation
-    cw = int(d.textlength(citation, font=cfont))
-    cy = 1210
-    d.rounded_rectangle([W//2-cw//2-30, cy, W//2+cw//2+30, cy+64], radius=30, fill=(18, 15, 13, 232), outline=(255, 255, 255, 170), width=3)
-    d.text((W//2, cy+30), citation, font=cfont, fill=WHITE, anchor='mm')
+    # The hook/title is not a fact; only Facts 1-10 carry source pills.
+    citation = None if is_hook else fact['citation']
+    if citation:
+        cfont = ImageFont.truetype(str(font_path), 38)
+        assert d.textlength(citation, font=cfont) <= W - 2*M - 56, citation
+        cw = int(d.textlength(citation, font=cfont))
+        cy = 1210
+        d.rounded_rectangle([W//2-cw//2-30, cy, W//2+cw//2+30, cy+64], radius=30, fill=(18, 15, 13, 232), outline=(255, 255, 255, 170), width=3)
+        d.text((W//2, cy+30), citation, font=cfont, fill=WHITE, anchor='mm')
     path = out / f'fact_{idx:02d}.png'
     im.save(path)
     if idx == 0:
@@ -94,4 +95,5 @@ for idx, fact in enumerate(script['facts']):
     cards.append(dict(index=idx, png=str(path), start=seg_start, end=seg_end, citation=citation))
 
 (out.parent / 'cards.json').write_text(json.dumps(cards, indent=2))
-print(f'Generated {len(cards)} fact cards and citation pills')
+assert len(cards) == 11 and sum(bool(card['citation']) for card in cards) == 10
+print(f'Generated {len(cards)} cards and 10 citation pills')

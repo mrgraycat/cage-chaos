@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import bmesh
 
 EP = Path(__file__).resolve().parent
 REPO = EP.parents[1]
@@ -16,15 +17,12 @@ import camera_cuts as cc
 import lipsync as ls
 import softbody_reactions as sb
 
-args = sys.argv[sys.argv.index('--')+1:]
-work = Path(args[0]).resolve()
-only = args[1] if len(args) > 1 else None
-scenes = work/'scenes'
-scenes.mkdir(exist_ok=True)
+work = None
+scenes = None
 D = math.radians
 
 ACTIONS = {
-    'escape_fail_bars': lambda arm, body, b, n: sb.escape_fail_bars(arm, body, start_frame=2, side='back', height=1.02, expression='chaotic'),
+    'escape_fail_bars': lambda arm, body, b, n: sb.escape_fail_bars(arm, body, start_frame=35, side='back', height=1.02, expression='chaotic'),
     'wheel_sprint_exhausted': lambda arm, body, b, n: sb.wheel_sprint_exhausted(arm, start_frame=2, end_frame=min(64,n), turns=7, expression='chaotic'),
     'dig_bedding': lambda arm, body, b, n: sb.dig_bedding(arm, start=2, kicks=6, expression='glare'),
     'munch_nuts_stuffed': lambda arm, body, b, n: sb.munch_nuts_stuffed(arm, body, start_frame=2, end_frame=min(64,n), expression='neutral'),
@@ -58,7 +56,45 @@ def camera_sequence(beat, n, first):
     return list(zip(cuts, out))
 
 
-def build_cage(clip):
+def open_front_for_closeups():
+    """Remove front corner posts and rail as whole mesh islands for clean interior views."""
+    frame = next((o for o in bpy.data.objects if o.name.startswith('Cage_Bars_Frame') and o.type == 'MESH'), None)
+    if frame is None:
+        raise RuntimeError('Cage_Bars_Frame is missing; cannot clear the interior camera view')
+    if frame.data.users > 1:
+        frame.data = frame.data.copy()
+    bpy.context.view_layer.update()
+    matrix = frame.matrix_world.copy()
+    bm = bmesh.new()
+    bm.from_mesh(frame.data)
+    remaining = set(bm.faces)
+    front = []
+    components = 0
+    while remaining:
+        island = []
+        pending = [remaining.pop()]
+        while pending:
+            face = pending.pop()
+            island.append(face)
+            for edge in face.edges:
+                for neighbor in edge.link_faces:
+                    if neighbor in remaining:
+                        remaining.remove(neighbor)
+                        pending.append(neighbor)
+        center_y = sum((matrix @ face.calc_center_median()).y for face in island) / len(island)
+        if center_y < -1.50:
+            front.extend(island)
+            components += 1
+    if not front:
+        bm.free()
+        raise RuntimeError('No front cage components found to remove for the interior close-up')
+    bmesh.ops.delete(bm, geom=front, context='FACES')
+    bm.to_mesh(frame.data)
+    bm.free()
+    print(f'[open-front] Removed {components} front-frame components; side and rear bars retained', flush=True)
+
+
+def build_cage(clip, bake=True):
     b, n = clip['beat'], clip['end']-clip['start']+1
     bpy.ops.wm.open_mainfile(filepath=ref.MASTER_BLEND)
     scene = bpy.context.scene
@@ -67,8 +103,16 @@ def build_cage(clip):
     cc.ensure_cameras(scene)
     scene.timeline_markers.clear()
     arm, body = sb.get_rig(), sb.get_body()
-    sb.motion_rest(arm, 1)
+    open_front_for_closeups()
     action = b.get('action')
+    first = 'CloseUp' if b['i'] in (1,13) else ANGLES.get(action, ['CloseUp'])[0]
+    camera = bpy.data.objects['Cam_'+first]
+    direction = camera.location - arm.location
+    sb.motion_rest(arm, 1)
+    arm.rotation_mode = 'XYZ'
+    arm.rotation_euler = (0, 0, math.atan2(direction.x, -direction.y))
+    arm.keyframe_insert('location', frame=1)
+    arm.keyframe_insert('rotation_euler', frame=1)
     if action not in ACTIONS:
         sb.idle_alive_bob(arm, 1, n, amplitude=.012, period=42, sway=.009)
         sb.key_expression_hold(b.get('expression','glare') if b['i'] == 1 else 'glare', 1, arm, body)
@@ -82,7 +126,6 @@ def build_cage(clip):
     res = ls.apply_wav_lipsync(body, arm, str(work/clip['voice']), start_frame=1, fps=30, intensity=1.2, head_nod_deg=4.5, eyes='auto')
     print(f'[bake] {clip["id"]} mouth {res.get("end_frame")} local frames=1..{n}', flush=True)
     assert bpy.data.objects.get('Hamedes_MouthLive') is not None
-    first = ANGLES.get(action, ['CloseUp'])[0]
     cams = bpy.data.objects
     for cut, name in camera_sequence(b, n, first):
         cc.cut_to_camera(scene, 'Cam_'+name, cut)
@@ -93,9 +136,15 @@ def build_cage(clip):
         cc.punch_zoom(cams['Cam_CloseUp'], frame=at+3, duration=7, zoom_factor=1.35 if b['i']==13 else 1.10, hold=max(10,n-at-11))
     if action in ('escape_fail_bars','escape_fail_door','dig_bedding'):
         cc.camera_shake(cams['Cam_'+first], start_frame=15, duration=8, strength=.018, seed=b['i'])
-    sb.configure_softbody(body, frame_start=1, frame_end=n)
-    sb.bake_softbody(body, frame_start=1, frame_end=n)
-    assert any(m.type=='SOFT_BODY' and m.point_cache.is_baked for m in body.modifiers)
+    if bake:
+        sb.configure_softbody(body, frame_start=1, frame_end=n)
+        sb.bake_softbody(body, frame_start=1, frame_end=n)
+        assert any(m.type=='SOFT_BODY' and m.point_cache.is_baked for m in body.modifiers)
+    else:
+        for modifier in body.modifiers:
+            if modifier.type == 'SOFT_BODY':
+                modifier.show_viewport = False
+                modifier.show_render = False
     path = scenes/f'{clip["id"]}.blend'
     bpy.ops.wm.save_as_mainfile(filepath=str(path))
     return path
@@ -145,6 +194,187 @@ def set_camera(cam, frame, pos, target, lens):
     cam.keyframe_insert('rotation_euler', frame=frame)
 
 
+def cameo_material(name, color, roughness=.55):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1)
+    mat.use_nodes = True
+    mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (*color, 1)
+    mat.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value = roughness
+    return mat
+
+
+def parent_to(obj, parent, location):
+    obj.parent = parent
+    obj.location = location
+    return obj
+
+
+def add_coffee_mug(name, rig, location):
+    root = bpy.data.objects.new(name+'_Root', None)
+    bpy.context.scene.collection.objects.link(root)
+    root.parent = rig
+    root.location = location
+    ceramic = cameo_material(name+'_Ceramic', (.84,.34,.19), .3)
+    coffee = cameo_material(name+'_Coffee', (.12,.055,.025), .24)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.073, depth=.135, location=(0,0,0))
+    cup = bpy.context.object
+    cup.name = name+'_Cup'
+    cup.data.materials.append(ceramic)
+    parent_to(cup, root, (0,0,0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.061, depth=.006, location=(0,0,0))
+    surface = bpy.context.object
+    surface.name = name+'_Coffee'
+    surface.data.materials.append(coffee)
+    parent_to(surface, root, (0,0,.069))
+    bpy.ops.mesh.primitive_torus_add(major_radius=.043, minor_radius=.011, major_segments=24, minor_segments=8,
+                                    location=(0,0,0), rotation=(D(90),0,0))
+    handle = bpy.context.object
+    handle.name = name+'_Handle'
+    handle.data.materials.append(ceramic)
+    parent_to(handle, root, (.078,0,0))
+    return root
+
+
+def sit_character(rig, cup, start, end):
+    bones = rig.pose.bones
+    for side in ('L','R'):
+        thigh = bones.get('thigh_'+side) or bones.get('upper_leg_'+side)
+        shin = bones.get('shin_'+side) or bones.get('lower_leg_'+side)
+        if thigh:
+            thigh.rotation_mode='XYZ'
+            thigh.rotation_euler=(D(-72),0,D(2 if side=='L' else -2))
+            thigh.keyframe_insert('rotation_euler',frame=start)
+            thigh.keyframe_insert('rotation_euler',frame=end)
+        if shin:
+            shin.rotation_mode='XYZ'
+            shin.rotation_euler=(D(76),0,0)
+            shin.keyframe_insert('rotation_euler',frame=start)
+            shin.keyframe_insert('rotation_euler',frame=end)
+    upper=bones.get('upper_arm_R')
+    lower=bones.get('lower_arm_R')
+    if upper:
+        upper.rotation_mode='XYZ'
+        upper.rotation_euler=(D(-24),0,D(10))
+        upper.keyframe_insert('rotation_euler',frame=start)
+        upper.keyframe_insert('rotation_euler',frame=end)
+    if lower:
+        lower.rotation_mode='XYZ'
+        lower.rotation_euler=(D(-48),0,D(-12))
+        lower.keyframe_insert('rotation_euler',frame=start)
+        lower.keyframe_insert('rotation_euler',frame=end)
+    head=bones.get('head')
+    if head:
+        head.rotation_mode='XYZ'
+        head.rotation_euler=(D(3),D(-2),D(-11))
+        head.keyframe_insert('rotation_euler',frame=start)
+        head.keyframe_insert('rotation_euler',frame=end)
+    if cup is not None:
+        base=cup.location.copy()
+        for lift in (start+5, start+48):
+            if lift > end-10:
+                continue
+            for frame, height in ((lift-4,0),(lift,.20),(lift+7,.20),(lift+13,0)):
+                if frame < start or frame > end:
+                    continue
+                cup.location=(base.x,base.y,base.z+height)
+                cup.keyframe_insert('location',frame=frame)
+                if lower:
+                    lower.rotation_euler=(D(-48-30*(height>0)),0,D(-12))
+                    lower.keyframe_insert('rotation_euler',frame=frame)
+
+
+def add_bone_prop(rig):
+    root=bpy.data.objects.new('Barkimedes_Bone_Root',None)
+    bpy.context.scene.collection.objects.link(root)
+    root.parent=rig
+    root.location=(.12,-.42,.07)
+    bone_mat=cameo_material('Barkimedes_Bone_Ivory',(.91,.82,.62),.48)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20,radius=.027,depth=.23,location=(0,0,0),rotation=(0,D(90),0))
+    shaft=bpy.context.object
+    shaft.name='Barkimedes_Bone_Shaft'; shaft.data.materials.append(bone_mat)
+    parent_to(shaft,root,(0,0,0))
+    for side in (-1,1):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.048,location=(0,0,0))
+        end=bpy.context.object
+        end.name=f'Barkimedes_Bone_End_{side}'
+        end.scale=(1,1,.9); end.data.materials.append(bone_mat)
+        parent_to(end,root,(side*.105,0,0))
+    return root
+
+
+def pose_barkimedes(rig, objects, start, end, bark, bone):
+    for pb in rig.pose.bones:
+        pb.rotation_mode='XYZ'
+    body=rig.pose.bones.get('body')
+    if body:
+        body.rotation_euler=(D(58),0,0)
+        body.location=(0,0,-.07)
+        for frame in (start,end):
+            body.keyframe_insert('rotation_euler',frame=frame)
+            body.keyframe_insert('location',frame=frame)
+    for name in ('front_leg_L','front_leg_R','leg_front_L','leg_front_R','paw_front_L','paw_front_R'):
+        paw=rig.pose.bones.get(name)
+        if paw:
+            paw.rotation_euler=(D(-24),0,0)
+            paw.keyframe_insert('rotation_euler',frame=start)
+            paw.keyframe_insert('rotation_euler',frame=end)
+    head=rig.pose.bones.get('head')
+    if head:
+        for frame in range(start,end+1,12):
+            head.rotation_euler=(D(-5+3*math.sin(frame*.18)),D(3*math.sin(frame*.12)),D(5))
+            head.keyframe_insert('rotation_euler',frame=frame)
+    tail=rig.pose.bones.get('tail')
+    if tail:
+        for k,frame in enumerate(range(start,end+1,5)):
+            tail.rotation_euler=(0,0,D(17 if k%2 else -17))
+            tail.keyframe_insert('rotation_euler',frame=frame)
+    jaw_bones=[pb for pb in rig.pose.bones if 'jaw' in pb.name.lower() or 'mouth' in pb.name.lower()]
+    if bark:
+        for name in ('eye_L','eye_R'):
+            eye=rig.pose.bones.get(name)
+            if eye:
+                eye.scale=(1,1,1); eye.keyframe_insert('scale',frame=bark-2)
+                eye.scale=(1.72,1.72,1.72); eye.keyframe_insert('scale',frame=bark)
+                eye.keyframe_insert('scale',frame=end)
+        for name in ('brow_L','brow_R'):
+            brow=rig.pose.bones.get(name)
+            if brow:
+                brow.location=(0,0,0); brow.keyframe_insert('location',frame=bark-2)
+                brow.location=(0,0,.032); brow.keyframe_insert('location',frame=bark)
+                brow.keyframe_insert('location',frame=end)
+        if head:
+            head.rotation_euler=(D(-18),D(4),D(-3)); head.keyframe_insert('rotation_euler',frame=bark)
+        if body:
+            body.rotation_euler=(D(48),0,0); body.keyframe_insert('rotation_euler',frame=bark)
+        bone.keyframe_insert('location',frame=bark-2)
+    chew_keys=[]
+    for obj in objects:
+        if obj.type!='MESH' or not obj.data.shape_keys:
+            continue
+        for key in obj.data.shape_keys.key_blocks:
+            label=key.name.lower()
+            if 'chew' in label or 'jaw' in label or 'mouth_open' in label or 'mouth open' in label:
+                chew_keys.append(key)
+    bone_base=bone.location.copy()
+    for k,frame in enumerate(range(start,end+1,6)):
+        value=.55 if k%2 else .08
+        for key in chew_keys:
+            key.value=value; key.keyframe_insert('value',frame=frame)
+        for jaw in jaw_bones:
+            jaw.rotation_euler=(D(7 if k%2 else 0),0,0)
+            jaw.keyframe_insert('rotation_euler',frame=frame)
+        if frame < (bark-2 if bark else end):
+            bone.location=(bone_base.x,bone_base.y,bone_base.z+(.025 if k%2 else 0))
+            bone.keyframe_insert('location',frame=frame)
+    if bark:
+        for key in chew_keys:
+            key.value=.95; key.keyframe_insert('value',frame=bark)
+            key.value=.15; key.keyframe_insert('value',frame=min(end,bark+5))
+        for jaw in jaw_bones:
+            jaw.rotation_euler=(D(24),0,0); jaw.keyframe_insert('rotation_euler',frame=bark)
+            jaw.rotation_euler=(0,0,0); jaw.keyframe_insert('rotation_euler',frame=min(end,bark+5))
+
+
 def build_room(clip):
     b, start, end = clip['beat'], clip['start'], clip['end']
     n = end-start+1
@@ -163,7 +393,7 @@ def build_room(clip):
     stand_col=bpy.data.collections.new('Cameo_Cage_Stand'); scene.collection.children.link(stand_col)
     stand=ref._build_cage_stand(stand_col, loc=(.76,-.42,0), rot_z_deg=-22)
     root=bpy.data.objects.new('Cage_On_Stand_Root',None)
-    root.location=(0,0,.735); root.scale=(.19,.19,.19); stand_col.objects.link(root); root.parent=stand
+    root.location=(0,0,.735); root.scale=(.21,.21,.21); stand_col.objects.link(root); root.parent=stand
     for cn in ['Cage_Bars','Cage_Base','Cage_Bedding','Cage_Door','Cage_FoodBowl','Cage_WaterBottle','Cage_Wheel','Hamedes']:
         for o in ref._append_collection(ref.MASTER_BLEND,cn).objects:
             if o.parent is None: o.parent=root
@@ -172,12 +402,15 @@ def build_room(clip):
     ref.add_front_cage_bars(root)
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
-    benny.location=(-.50,.58,0); benny.rotation_euler=(0,0,D(16))
-    lorenza.location=(.08,.66,0); lorenza.rotation_euler=(0,0,D(-10))
+    benny.location=(-.50,1.04,.42); benny.rotation_euler=(0,0,D(16))
+    lorenza.location=(.13,1.06,.42); lorenza.rotation_euler=(0,0,D(-10))
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
-    animate_walker(benny,1,n,0); animate_walker(lorenza,1,n,1.7)
+    benny_cup=add_coffee_mug('Benny_Coffee',benny,(.24,-.18,.82))
+    lorenza_cup=add_coffee_mug('Lorenza_Coffee',lorenza,(.24,-.18,.82))
+    sit_character(benny,benny_cup,1,n)
+    sit_character(lorenza,lorenza_cup,1,n)
     # Lorenza never speaks: closed, quiet smile only.
     lm=next((o for o in col_lorenza.objects if o.type=='MESH' and o.data.shape_keys),None)
     if lm and lm.data.shape_keys and 'smile_big' in lm.data.shape_keys.key_blocks:
@@ -196,30 +429,8 @@ def build_room(clip):
         subprocess.run(['ffmpeg','-y','-hide_banner','-loglevel','error','-ss',str(offset),
                         '-i',str(work/clip['voice']),'-t',str(n/30),'-ar','44100','-ac','1',str(trimmed)],check=True)
         ls.apply_wav_lipsync(body, hamedes, str(trimmed), start_frame=1, fps=30, intensity=1.1, head_nod_deg=0, eyes=None)
-    # Lounging, tail and chewing motion keep Barkimedes alive without speech.
-    if 'tail' in bark_rig.pose.bones:
-        tail=bark_rig.pose.bones['tail']
-        for k,f in enumerate(range(1,n+1,5)):
-            tail.rotation_euler=(0,0,D(17 if k%2 else -17)); tail.keyframe_insert('rotation_euler',frame=f)
-    bh=bark_rig.pose.bones.get('head')
-    if bh:
-        for f in range(1,n+1,12):
-            bh.rotation_euler=(D(-5+4*math.sin(f*.18)),D(4*math.sin(f*.12)),D(5))
-            bh.keyframe_insert('rotation_euler',frame=f)
-    if bark:
-        for name in ('eye_L','eye_R'):
-            pb=bark_rig.pose.bones.get(name)
-            if pb:
-                pb.scale=(1,1,1); pb.keyframe_insert('scale',frame=bark-2)
-                pb.scale=(1.72,1.72,1.72); pb.keyframe_insert('scale',frame=bark+1)
-                pb.keyframe_insert('scale',frame=n)
-        for name in ('brow_L','brow_R'):
-            pb=bark_rig.pose.bones.get(name)
-            if pb:
-                pb.location=(0,0,0); pb.keyframe_insert('location',frame=bark-2)
-                pb.location=(0,0,.032); pb.keyframe_insert('location',frame=bark+1); pb.keyframe_insert('location',frame=n)
-        if bh:
-            bh.rotation_euler=(D(-18),D(4),D(-3)); bh.keyframe_insert('rotation_euler',frame=bark+1)
+    bone=add_bone_prop(bark_rig)
+    pose_barkimedes(bark_rig,col_bark.objects,1,n,bark,bone)
     # Bright, even living-room lighting.
     def area(name,loc,target,energy,size,color):
         data=bpy.data.lights.new(name,'AREA'); data.energy=energy; data.size=size; data.color=color
@@ -230,32 +441,47 @@ def build_room(clip):
     cam_data=bpy.data.cameras.new('Cam_LivingRoom_Cameo'); cam=bpy.data.objects.new('Cam_LivingRoom_Cameo',cam_data)
     scene.collection.objects.link(cam); scene.camera=cam
     wide=((.12,-3.12,1.14),(.12,.30,.93),30)
-    benny_shot=((-.32,-1.35,1.48),(-.50,.58,1.45),62)
+    benny_shot=((-.32,-.89,1.48),(-.50,1.04,1.45),62)
     bark_shot=((-.08,-1.55,.70),(-.12,-.22,.45),68)
     set_camera(cam,1,*wide)
     if b['i']==0:
         set_camera(cam,6,*wide); set_camera(cam,22,*benny_shot); set_camera(cam,n,*benny_shot)
+        cc.punch_zoom(cam,frame=24,duration=8,zoom_factor=1.10,hold=max(8,n-36))
+    elif b['i']==6:
+        if bark:
+            set_camera(cam,max(1,bark-7),*bark_shot); set_camera(cam,n,*bark_shot)
+            cc.punch_zoom(cam,frame=max(2,bark-4),duration=8,zoom_factor=1.10,hold=max(8,n-bark))
     elif b['i']==12:
         set_camera(cam,7,*wide); set_camera(cam,21,*benny_shot); set_camera(cam,max(22,(bark or n)-13),*benny_shot)
+        cc.punch_zoom(cam,frame=23,duration=8,zoom_factor=1.10,hold=max(8,(bark or n)-35))
         if bark: set_camera(cam,bark-2,*bark_shot); set_camera(cam,n,*bark_shot)
-    else:
-        set_camera(cam,7,*wide)
-        if bark:
-            set_camera(cam,bark-12,*bark_shot); set_camera(cam,bark-2,*bark_shot); set_camera(cam,n,*bark_shot)
     path=scenes/f'{clip["id"]}.blend'
     bpy.ops.wm.save_as_mainfile(filepath=str(path))
     return path
 
 
-manifest=[]
-all_clips = clips(load_timeline(work))
-if only:
-    all_clips = [c for c in all_clips if c['id'] == only]
-    assert len(all_clips) == 1, f'unknown clip {only}'
-for clip in all_clips:
-    path = build_room(clip) if clip['kind']=='room' else build_cage(clip)
-    manifest.append(dict(id=clip['id'],kind=clip['kind'],start=clip['start'],end=clip['end'],blend=path.name))
-    print(f'[baked clip] {clip["id"]} {clip["start"]}..{clip["end"]}', flush=True)
-if not only:
-    (scenes/'manifest.json').write_text(json.dumps(dict(fps=30,total_frames=manifest[-1]['end'],
-        clips=manifest),indent=2))
+def main():
+    global work, scenes
+    args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    if not args:
+        raise SystemExit('usage: blender -b --python build_scenes.py -- WORK [CLIP_ID]')
+    work = Path(args[0]).resolve()
+    only = args[1] if len(args) > 1 else None
+    scenes = work/'scenes'
+    scenes.mkdir(exist_ok=True)
+    manifest=[]
+    all_clips = clips(load_timeline(work))
+    if only:
+        all_clips = [c for c in all_clips if c['id'] == only]
+        assert len(all_clips) == 1, f'unknown clip {only}'
+    for clip in all_clips:
+        path = build_room(clip) if clip['kind']=='room' else build_cage(clip)
+        manifest.append(dict(id=clip['id'],kind=clip['kind'],start=clip['start'],end=clip['end'],blend=path.name))
+        print(f'[baked clip] {clip["id"]} {clip["start"]}..{clip["end"]}', flush=True)
+    if not only:
+        (scenes/'manifest.json').write_text(json.dumps(dict(fps=30,total_frames=manifest[-1]['end'],
+            clips=manifest),indent=2))
+
+
+if __name__ == '__main__':
+    main()

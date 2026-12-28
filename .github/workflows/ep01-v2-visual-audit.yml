@@ -1,0 +1,184 @@
+name: Episode 1 v2 parallel visual-audit preflight
+on:
+  workflow_dispatch:
+    inputs:
+      audio_run_id:
+        description: Actions run containing the approved natural-dialogue artifact
+        required: true
+        default: '52370917634'
+  push:
+    branches: [preview/ep01-v2]
+    paths:
+      - .github/workflows/ep01-v2-visual-audit.yml
+      - episodes/ep01_ai_facts_v2/build_scenes.py
+      - episodes/ep01_ai_facts_v2/make_overlays.py
+      - episodes/ep01_ai_facts_v2/compose_review.py
+      - episodes/ep01_ai_facts_v2/make_visual_audit_plan.py
+      - episodes/ep01_ai_facts_v2/render_visual_audit.py
+      - episodes/ep01_ai_facts_v2/assemble_visual_audit.py
+permissions:
+  contents: read
+  actions: read
+  issues: write
+concurrency:
+  group: ep01-v2-visual-audit
+  cancel-in-progress: false
+env:
+  EP: episodes/ep01_ai_facts_v2
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/preview/ep01-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install audit image tools
+        run: python -m pip install pillow
+      - name: Download approved natural dialogue and plan stills
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIO_RUN_ID: ${{ inputs.audio_run_id || '52370917634' }}
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/prep"
+          mkdir -p "$WORK"
+          gh run download "$AUDIO_RUN_ID" --repo "$GITHUB_REPOSITORY" -n natural-dialogue -D "$WORK"
+          test -f "$WORK/timeline.json" && test -f "$WORK/mix.wav"
+          python "$EP/make_overlays.py" "$WORK"
+          matrix=$(python "$EP/make_visual_audit_plan.py" "$WORK" | sed -n 's/^matrix=//p')
+          test -n "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-audit-inputs
+          if-no-files-found: error
+          path: ${{ runner.temp }}/prep
+          retention-days: 2
+
+  render:
+    needs: prepare
+    if: github.ref == 'refs/heads/preview/ep01-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender-bin
+          key: blender-4.5.18-linux-x64-ep01v2
+      - name: Install Blender 4.5 LTS headless dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1 libegl1 libgl1-mesa-dri libglx-mesa0 libgomp1 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libwayland-client0 libdecor-0-0 xvfb xauth xz-utils
+          if [ ! -x "$HOME/blender-bin/blender" ]; then
+            curl -fSL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            mkdir -p "$HOME/blender-bin"
+            tar -xf /tmp/blender.tar.xz -C /tmp
+            cp -a /tmp/blender-4.5.18-linux-x64/. "$HOME/blender-bin/"
+            rm -f /tmp/blender.tar.xz
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: visual-audit-inputs
+          path: ${{ runner.temp }}/prep
+      - name: Build one scene and render its static audit frames
+        env:
+          WORK: ${{ runner.temp }}/prep
+        run: |
+          set -o pipefail
+          xvfb-run -a "$HOME/blender-bin/blender" -b --python-exit-code 1 -P "$EP/render_visual_audit.py" -- "$WORK" "${{ matrix.clip }}" "$RUNNER_TEMP/audit" 2>&1 | tee "$RUNNER_TEMP/audit_${{ matrix.clip }}.log"
+          test -n "$(find "$RUNNER_TEMP/audit" -name '*.png' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-audit-part-${{ matrix.clip }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/audit/*.png
+          retention-days: 2
+
+  assemble:
+    needs: [prepare, render]
+    if: github.ref == 'refs/heads/preview/ep01-v2'
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: visual-audit-inputs
+          path: ${{ runner.temp }}/prep
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: visual-audit-part-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/audit
+      - name: Composite cards and prepare Director review files
+        run: python "$EP/assemble_visual_audit.py" "$RUNNER_TEMP/prep" "$RUNNER_TEMP/audit" "$RUNNER_TEMP/visual-audit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-audit
+          if-no-files-found: error
+          path: ${{ runner.temp }}/visual-audit
+          retention-days: 5
+      - name: Remove temporary matrix shards and inputs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
+              { owner, repo, run_id: context.runId });
+            for (const artifact of artifacts) {
+              if (artifact.name !== 'visual-audit') {
+                await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
+              }
+            }
+
+  issue-comment:
+    needs: assemble
+    permissions:
+      actions: read
+      issues: write
+    if: success() && github.ref == 'refs/heads/preview/ep01-v2'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: context.runId });
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: context.runId });
+            const artifact = artifacts.data.artifacts.find(a => a.name === 'visual-audit' && !a.expired);
+            if (!artifact) throw new Error('visual-audit artifact was not published');
+            const marker = `<!-- ep01-v2-visual-audit-${context.runId}-${run.data.run_attempt} -->`;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: 1 });
+            if (comments.some(c => c.user.login === 'github-actions[bot]' && c.body?.includes(marker))) return;
+            const body = [
+              '[Freemilk] Episode 1 v2 parallel visual-audit preflight succeeded on `preview/ep01-v2`.',
+              `[Actions run](${run.data.html_url}) · [visual-audit artifact](${run.data.html_url}/artifacts/${artifact.id})`,
+              'Director, please review the stills and citation-card check before authorizing the 20-worker render. The full render has not been started; no MP4 was created or committed.',
+              marker
+            ].join('\n\n');
+            const result = await github.rest.issues.createComment({ owner, repo, issue_number: 1, body });
+            core.info(result.data.html_url);

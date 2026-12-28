@@ -5,6 +5,7 @@ on:
     paths:
       - 'episodes/ep01_ai_facts_v2/**.py'
       - '.github/workflows/ep01-v2-render.yml'
+      - '.github/workflows/ep01-v2-visual-audit.yml'
 permissions:
   contents: read
 jobs:
@@ -25,5 +26,8 @@ jobs:
           with open('.github/workflows/ep01-v2-render.yml') as fh:
               data = yaml.safe_load(fh)
           assert 'jobs' in data and {'prepare','bake','render','mux'} <= set(data['jobs'])
-          print('Workflow YAML and all four jobs parsed')
+          with open('.github/workflows/ep01-v2-visual-audit.yml') as fh:
+              audit = yaml.load(fh, Loader=yaml.BaseLoader)
+          assert {'prepare','render','assemble','issue-comment'} <= set(audit['jobs'])
+          print('Review-render and parallel visual-audit workflow YAML parsed')
           PY

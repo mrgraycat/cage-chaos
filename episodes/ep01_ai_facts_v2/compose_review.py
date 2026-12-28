@@ -80,12 +80,15 @@ for n,pick in enumerate(picks):
     run(['ffmpeg','-y','-hide_banner','-loglevel','error','-i',target,'-vf',f'select=eq(n\\,{pick-1})','-frames:v','1',p])
     im=Image.open(p).convert('RGB').resize((thumb_w,thumb_h),Image.LANCZOS)
     x,y=(n%cols)*thumb_w,(n//cols)*(thumb_h+68)
-    sheet.paste(im,(x,y)); draw.text((x+6,y+thumb_h+4),f'f{pick} / {cards[n]["citation"]}',font=font,fill=(35,24,18))
+    label=cards[n]['citation'] or 'title (no citation)'
+    sheet.paste(im,(x,y)); draw.text((x+6,y+thumb_h+4),f'f{pick} / {label}',font=font,fill=(35,24,18))
 sheet.save(work/'review_sheet.png')
+citation_count=sum(bool(card.get('citation')) for card in cards)
+assert citation_count == 10 and cards[0].get('citation') is None, citation_count
 report=dict(file=str(target),size_bytes=target.stat().st_size,crf=chosen,total_frames=total,duration_s=round(dur,3),
             width=v['width'],height=v['height'],video_codec=v['codec_name'],pix_fmt=v['pix_fmt'],fps=v['avg_frame_rate'],
             audio_codec=a['codec_name'],audio_rate=a['sample_rate'],audio_channels=a['channels'],
             integrated_lufs=lufs,true_peak_db=tp,under_35_mb=target.stat().st_size<=35_000_000,
-            citations=len(cards),sheet=str(work/'review_sheet.png'))
+            citations=citation_count,sheet=str(work/'review_sheet.png'))
 (work/'review_report.json').write_text(json.dumps(report,indent=2))
 print('[REVIEW READY]',json.dumps(report),flush=True)
