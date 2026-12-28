@@ -168,6 +168,31 @@ def measure_deformation(body, frames):
     return out
 
 
+def bake_softbody_full(body, total):
+    """Bake the Soft Body cache from frame 1 in a single forward pass.
+    Falls back to the library's step-then-bake helper if the direct operator does not bake."""
+    sc = bpy.context.scene
+    sb = body.modifiers["Softbody"]
+    R.free_bake(body)
+    pc = sb.point_cache
+    pc.frame_start = 1
+    pc.frame_end = total
+    sb.show_viewport = True
+    sb.show_render = True
+    sc.frame_set(1)
+    bpy.context.view_layer.update()
+    try:
+        with bpy.context.temp_override(scene=sc, active_object=body, object=body, point_cache=pc):
+            bpy.ops.ptcache.bake(bake=True)
+    except Exception as exc:
+        print("DIRECT BAKE exception:", exc, flush=True)
+    if pc.is_baked:
+        print(f"DIRECT BAKE ok baked={pc.is_baked} range={pc.frame_start}..{pc.frame_end}", flush=True)
+        return True
+    print("DIRECT BAKE did not bake; falling back to library bake_softbody", flush=True)
+    return R.bake_softbody(body, 1, total)
+
+
 def main():
     os.makedirs(WORK, exist_ok=True)
     with open(TIMELINE_PATH) as fh:
@@ -253,9 +278,10 @@ def main():
     R.key_expression_hold(segments[-1]["expression"], total, arm, body)
 
     # Bake the Soft Body simulation. Collision is limited to the six simple CageCol_* boxes.
+    # Bake the full cache in one forward pass from frame 1 against those simple box proxies.
     t0 = time.time()
     sc.frame_set(1)
-    ok = R.bake_softbody(body, 1, total)
+    ok = bake_softbody_full(body, total)
     print(f"SOFTBODY BAKE ok={ok} seconds={time.time() - t0:.1f}", flush=True)
     if not ok:
         raise RuntimeError("Soft Body bake failed")

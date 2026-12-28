@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Plan render shards
         id: m
-        run: python3 episodes/ep01_ai_facts/make_render_matrix.py 124
+        run: python3 episodes/ep01_ai_facts/make_render_matrix.py 93
 
   render:
     needs: plan
@@ -118,7 +118,7 @@ jobs:
           python episodes/ep01_ai_facts/build_timeline.py
           python episodes/ep01_ai_facts/make_overlays.py
           python episodes/ep01_ai_facts/make_audio.py
-          cp work/ep01/audio_report.json episodes/ep01_ai_facts/audio_report.json
+          cp work/ep01/audio/audio_report.json episodes/ep01_ai_facts/audio_report.json
 
       - name: Concatenate rendered chunks
         run: |

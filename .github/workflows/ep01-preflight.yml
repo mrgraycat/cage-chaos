@@ -18,7 +18,7 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,17 +80,26 @@ jobs:
         run: |
           python episodes/ep01_ai_facts/make_preflight_sheet.py
           cp work/ep01/text_overlays_sheet.png previews/ep01_preflight/text_overlays_sheet.png
-          cp work/ep01/audio_report.json episodes/ep01_ai_facts/audio_report.json
+          cp work/ep01/audio/audio_report.json episodes/ep01_ai_facts/audio_report.json
           ls -lh episodes/ep01_ai_facts/ep01.blend previews/ep01_preflight | head -40
 
       - name: Commit preflight outputs
+        if: always()
         run: |
+          mkdir -p previews/ep01_preflight
+          cp work/ep01/text_overlays_sheet.png previews/ep01_preflight/text_overlays_sheet.png 2>/dev/null || true
+          cp work/ep01/audio/audio_report.json episodes/ep01_ai_facts/audio_report.json 2>/dev/null || true
+          cp work/ep01/bake_stats.json episodes/ep01_ai_facts/bake_stats.json 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add episodes/ep01_ai_facts/ep01.blend episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json 2>/dev/null || true
-          git add episodes/ep01_ai_facts/ep01.blend episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json previews/ep01_preflight 2>/dev/null || true
+          for f in episodes/ep01_ai_facts/ep01.blend episodes/ep01_ai_facts/timeline.json episodes/ep01_ai_facts/audio_report.json episodes/ep01_ai_facts/bake_stats.json; do
+            [ -e "$f" ] && git add "$f" || true
+          done
+          [ -d previews/ep01_preflight ] && git add previews/ep01_preflight || true
           if git diff --cached --quiet; then echo "nothing to commit"; else
-            git commit -m "Episode 1 preflight: timeline, baked Soft Body blend and key frame checks"
-            git pull --rebase --autostash
-            git push
+            git commit -m "Episode 1 preflight: final timeline, baked Soft Body blend and key frame checks"
+            for i in 1 2 3; do
+              git pull --rebase --autostash && git push && break
+              sleep 5
+            done
           fi

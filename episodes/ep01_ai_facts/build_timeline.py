@@ -242,7 +242,7 @@ def main():
         picks = [seg["seg_start"] + 4]
         for e in seg["events"]:
             f = e["frame"]
-            picks += [max(seg["seg_start"], f - 5), f, min(seg["seg_end"], f + 5)]
+            picks += [f, min(seg["seg_end"], f + 5)]
             if e["type"] == "dig_bedding":
                 picks.append(min(seg["seg_end"], f + 8))
             elif e["type"] == "drink_water":
