@@ -14,48 +14,41 @@
     {
       "sr": 44100,
       "channels": 1,
-      "duration_s": 7.03,
-      "active_s": 6.75,
-      "peak_dbfs": -0.0,
-      "rms_dbfs": -17.5,
-      "clipped_samples": 5,
-      "median_f0_hz": 170.4,
-      "voiced_ratio": 0.54,
-      "name": "hook",
-      "flags": [
-        "HOT_PEAK"
-      ]
-    },
-    {
-      "sr": 44100,
-      "channels": 1,
-      "duration_s": 5.75,
-      "active_s": 5.35,
-      "peak_dbfs": -1.4,
-      "rms_dbfs": -18.5,
+      "duration_s": 6.28,
+      "active_s": 5.98,
+      "peak_dbfs": -0.5,
+      "rms_dbfs": -17.6,
       "clipped_samples": 0,
-      "median_f0_hz": 156.7,
-      "voiced_ratio": 0.45,
-      "name": "fact01",
-      "flags": [
-        "F0_OUT_OF_RANGE"
-      ]
+      "median_f0_hz": 180.5,
+      "voiced_ratio": 0.46,
+      "name": "hook",
+      "flags": []
     },
     {
       "sr": 44100,
       "channels": 1,
-      "duration_s": 5.43,
-      "active_s": 5.06,
-      "peak_dbfs": -0.4,
+      "duration_s": 6.11,
+      "active_s": 5.64,
+      "peak_dbfs": -0.9,
       "rms_dbfs": -18.2,
       "clipped_samples": 0,
-      "median_f0_hz": 214.7,
-      "voiced_ratio": 0.38,
+      "median_f0_hz": 167.0,
+      "voiced_ratio": 0.53,
+      "name": "fact01",
+      "flags": []
+    },
+    {
+      "sr": 44100,
+      "channels": 1,
+      "duration_s": 5.32,
+      "active_s": 5.07,
+      "peak_dbfs": -0.8,
+      "rms_dbfs": -18.3,
+      "clipped_samples": 0,
+      "median_f0_hz": 177.4,
+      "voiced_ratio": 0.31,
       "name": "fact02",
-      "flags": [
-        "F0_OUT_OF_RANGE",
-        "HOT_PEAK"
-      ]
+      "flags": []
     },
     {
       "sr": 44100,
@@ -86,96 +79,81 @@
     {
       "sr": 44100,
       "channels": 1,
-      "duration_s": 5.02,
-      "active_s": 4.45,
-      "peak_dbfs": 0.0,
-      "rms_dbfs": -17.8,
-      "clipped_samples": 15,
-      "median_f0_hz": 162.7,
-      "voiced_ratio": 0.53,
-      "name": "fact05",
-      "flags": [
-        "CLIPPED",
-        "HOT_PEAK"
-      ]
-    },
-    {
-      "sr": 44100,
-      "channels": 1,
-      "duration_s": 5.58,
-      "active_s": 5.33,
-      "peak_dbfs": -0.0,
-      "rms_dbfs": -18.4,
-      "clipped_samples": 2,
-      "median_f0_hz": 152.2,
-      "voiced_ratio": 0.42,
-      "name": "fact06",
-      "flags": [
-        "F0_OUT_OF_RANGE",
-        "HOT_PEAK"
-      ]
-    },
-    {
-      "sr": 44100,
-      "channels": 1,
-      "duration_s": 4.3,
-      "active_s": 4.03,
-      "peak_dbfs": -1.3,
-      "rms_dbfs": -18.0,
-      "clipped_samples": 0,
-      "median_f0_hz": 200.3,
-      "voiced_ratio": 0.59,
-      "name": "fact07",
-      "flags": [
-        "F0_OUT_OF_RANGE"
-      ]
-    },
-    {
-      "sr": 44100,
-      "channels": 1,
-      "duration_s": 4.96,
-      "active_s": 4.69,
-      "peak_dbfs": -1.3,
+      "duration_s": 5.51,
+      "active_s": 5.26,
+      "peak_dbfs": -2.4,
       "rms_dbfs": -18.6,
       "clipped_samples": 0,
-      "median_f0_hz": 142.0,
-      "voiced_ratio": 0.43,
-      "name": "fact08",
-      "flags": [
-        "F0_OUT_OF_RANGE"
-      ]
+      "median_f0_hz": 174.4,
+      "voiced_ratio": 0.46,
+      "name": "fact05",
+      "flags": []
     },
     {
       "sr": 44100,
       "channels": 1,
-      "duration_s": 4.83,
-      "active_s": 4.41,
-      "peak_dbfs": 0.0,
-      "rms_dbfs": -17.7,
-      "clipped_samples": 25,
-      "median_f0_hz": 222.2,
-      "voiced_ratio": 0.44,
-      "name": "fact09",
-      "flags": [
-        "F0_OUT_OF_RANGE",
-        "CLIPPED",
-        "HOT_PEAK"
-      ]
-    },
-    {
-      "sr": 44100,
-      "channels": 1,
-      "duration_s": 5.0,
-      "active_s": 4.7,
-      "peak_dbfs": -0.3,
-      "rms_dbfs": -18.8,
+      "duration_s": 6.54,
+      "active_s": 6.07,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -19.0,
       "clipped_samples": 0,
-      "median_f0_hz": 151.8,
-      "voiced_ratio": 0.44,
+      "median_f0_hz": 164.6,
+      "voiced_ratio": 0.28,
+      "name": "fact06",
+      "flags": []
+    },
+    {
+      "sr": 44100,
+      "channels": 1,
+      "duration_s": 5.02,
+      "active_s": 4.76,
+      "peak_dbfs": -1.9,
+      "rms_dbfs": -18.2,
+      "clipped_samples": 0,
+      "median_f0_hz": 179.5,
+      "voiced_ratio": 0.54,
+      "name": "fact07",
+      "flags": []
+    },
+    {
+      "sr": 44100,
+      "channels": 1,
+      "duration_s": 5.28,
+      "active_s": 5.02,
+      "peak_dbfs": -1.1,
+      "rms_dbfs": -18.7,
+      "clipped_samples": 0,
+      "median_f0_hz": 166.5,
+      "voiced_ratio": 0.48,
+      "name": "fact08",
+      "flags": []
+    },
+    {
+      "sr": 44100,
+      "channels": 1,
+      "duration_s": 4.66,
+      "active_s": 4.38,
+      "peak_dbfs": -0.6,
+      "rms_dbfs": -18.5,
+      "clipped_samples": 0,
+      "median_f0_hz": 181.0,
+      "voiced_ratio": 0.5,
+      "name": "fact09",
+      "flags": []
+    },
+    {
+      "sr": 44100,
+      "channels": 1,
+      "duration_s": 4.0,
+      "active_s": 3.75,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -18.6,
+      "clipped_samples": 0,
+      "median_f0_hz": 157.1,
+      "voiced_ratio": 0.33,
       "name": "fact10",
       "flags": [
-        "F0_OUT_OF_RANGE",
-        "HOT_PEAK"
+        "F0_OUT_OF_RANGE"
       ]
     }
   ],

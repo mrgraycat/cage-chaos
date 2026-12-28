@@ -2,78 +2,78 @@
   {
     "name": "hook",
     "file": "episodes/ep01_ai_facts/voice/hook.wav",
-    "seed": 21,
-    "median_f0_hz": 170.38049191388274,
-    "duration_s": 7.03
+    "seed": 27,
+    "median_f0_hz": 180.5,
+    "duration_s": 6.28
   },
   {
     "name": "fact01",
     "file": "episodes/ep01_ai_facts/voice/fact01.wav",
-    "seed": 21,
-    "median_f0_hz": 156.69214336577176,
-    "duration_s": 5.75
+    "seed": 22,
+    "median_f0_hz": 167.0,
+    "duration_s": 6.11
   },
   {
     "name": "fact02",
     "file": "episodes/ep01_ai_facts/voice/fact02.wav",
-    "seed": 21,
-    "median_f0_hz": 214.6659682537441,
-    "duration_s": 5.43
+    "seed": 27,
+    "median_f0_hz": 177.4,
+    "duration_s": 5.32
   },
   {
     "name": "fact03",
     "file": "episodes/ep01_ai_facts/voice/fact03.wav",
     "seed": 21,
-    "median_f0_hz": 172.85945416056495,
+    "median_f0_hz": 172.9,
     "duration_s": 6.24
   },
   {
     "name": "fact04",
     "file": "episodes/ep01_ai_facts/voice/fact04.wav",
     "seed": 21,
-    "median_f0_hz": 172.3602178682883,
+    "median_f0_hz": 172.4,
     "duration_s": 4.3
   },
   {
     "name": "fact05",
     "file": "episodes/ep01_ai_facts/voice/fact05.wav",
-    "seed": 21,
-    "median_f0_hz": 162.68638217409753,
-    "duration_s": 5.02
+    "seed": 24,
+    "median_f0_hz": 174.4,
+    "duration_s": 5.51
   },
   {
     "name": "fact06",
     "file": "episodes/ep01_ai_facts/voice/fact06.wav",
-    "seed": 21,
-    "median_f0_hz": 152.23142220766732,
-    "duration_s": 5.58
+    "seed": 22,
+    "median_f0_hz": 164.6,
+    "duration_s": 6.54
   },
   {
     "name": "fact07",
     "file": "episodes/ep01_ai_facts/voice/fact07.wav",
-    "seed": 21,
-    "median_f0_hz": 200.29043054093617,
-    "duration_s": 4.3
+    "seed": 25,
+    "median_f0_hz": 179.5,
+    "duration_s": 5.02
   },
   {
     "name": "fact08",
     "file": "episodes/ep01_ai_facts/voice/fact08.wav",
-    "seed": 21,
-    "median_f0_hz": 142.04167831452398,
-    "duration_s": 4.96
+    "seed": 24,
+    "median_f0_hz": 166.5,
+    "duration_s": 5.28
   },
   {
     "name": "fact09",
     "file": "episodes/ep01_ai_facts/voice/fact09.wav",
-    "seed": 21,
-    "median_f0_hz": 222.23614727554792,
-    "duration_s": 4.83
+    "seed": 23,
+    "median_f0_hz": 181.0,
+    "duration_s": 4.66
   },
   {
     "name": "fact10",
     "file": "episodes/ep01_ai_facts/voice/fact10.wav",
-    "seed": 21,
-    "median_f0_hz": 151.7942940995679,
-    "duration_s": 5.0
+    "seed": 27,
+    "median_f0_hz": 157.1,
+    "duration_s": 4.0
   }
 ]

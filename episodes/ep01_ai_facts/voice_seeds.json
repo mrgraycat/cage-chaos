@@ -1,0 +1,20 @@
+{
+  "seeds": {
+    "hook": 27,
+    "fact01": 22,
+    "fact02": 27,
+    "fact03": 21,
+    "fact04": 21,
+    "fact05": 24,
+    "fact06": 22,
+    "fact07": 25,
+    "fact08": 24,
+    "fact09": 23,
+    "fact10": 27
+  },
+  "locked": {
+    "exaggeration": 0.62,
+    "cfg_weight": 0.72,
+    "temperature": 0.65
+  }
+}
