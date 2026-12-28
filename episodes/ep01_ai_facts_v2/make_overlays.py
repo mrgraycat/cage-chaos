@@ -66,7 +66,7 @@ for idx, fact in enumerate(script['facts']):
     if is_hook:
         # The title is a hook, not a transcription of the dialogue.
         shown = ['10 CRAZY FACTS', "AI DID WHAT IT SHOULDN'T"]
-        font, rows, lh = fit(d, 'AI DID WHAT IT SHOULDN'T', W-2*M, 108, 76, 3, 340)
+        font, rows, lh = fit(d, "AI DID WHAT IT SHOULDN'T", W-2*M, 108, 76, 3, 340)
         stroke_text(d, (W//2, y), shown[0], font, YELLOW, 10)
         y += lh + 8
         for row in wrap(d, shown[1], font, W-2*M):
