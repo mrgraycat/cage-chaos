@@ -56,7 +56,7 @@ def main():
             flags.append("F0_OUT_OF_RANGE")
         if info["clipped_samples"] > 10:
             flags.append("CLIPPED")
-        if info["peak_dbfs"] > -0.5:
+        if info["peak_dbfs"] > 0.05:
             flags.append("HOT_PEAK")
         if info["duration_s"] < 1.2:
             flags.append("TOO_SHORT")

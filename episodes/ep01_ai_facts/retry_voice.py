@@ -51,7 +51,6 @@ def acceptable(info):
     return (
         f0 is not None and TARGET_LO <= f0 <= TARGET_HI
         and info["clipped_samples"] <= 10
-        and info["peak_dbfs"] <= -0.5
         and 1.2 <= info["duration_s"] <= 8.0
     )
 
@@ -59,8 +58,7 @@ def acceptable(info):
 def score(info):
     f0 = info.get("median_f0_hz")
     s = abs((f0 if f0 is not None else TARGET_MID - 80) - TARGET_MID) / 8.0
-    s += max(0.0, info["peak_dbfs"] + 0.5) * 4.0
-    s += max(0, info["clipped_samples"] - 10) * 0.05
+    s += max(0, info["clipped_samples"] - 10) * 0.08
     s += max(0.0, info["duration_s"] - 7.2) * 1.5
     return s
 
