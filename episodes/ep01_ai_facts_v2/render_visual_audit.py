@@ -85,7 +85,12 @@ for sample in samples:
             actor = bpy.data.objects[name + ('_rig' if name == 'barkimedes' else '_Rig')]
             points = list(builder.room_vertices(name))
             gap = min(p.z for p in points) - actor['floor_z']
-            assert 0 <= gap <= .006, (label, name, 'floor clearance', gap)
+            assert -.00001 <= gap <= (.0001 if name == 'barkimedes' else .006), (label, name, 'floor clearance', gap)
+            if name == 'barkimedes':
+                prop = bpy.data.objects['Barkimedes_Bone_Root']
+                vertices = [obj.matrix_world @ v.co for obj in prop.children for v in obj.data.vertices]
+                assert abs(min(p.z for p in vertices)-actor['floor_z']) < .0001, (label, 'bone off rug')
+                assert max(p.x for p in vertices) < -.08, (label, 'bone near stand')
             if name != 'barkimedes':
                 hip = min(p.z for p in points if p.y >= 1.21 and abs(p.x-actor.location.x)<.19)
                 assert abs(hip-actor['seat_z']) <= .025, (label, name, 'seat gap', hip-actor['seat_z'])

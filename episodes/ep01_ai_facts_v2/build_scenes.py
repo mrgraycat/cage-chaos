@@ -407,8 +407,11 @@ def sit_character(rig, cup, start, end):
 def add_bone_prop(rig):
     root=bpy.data.objects.new('Barkimedes_Bone_Root',None)
     bpy.context.scene.collection.objects.link(root)
-    root.parent=rig
-    root.location=(.12,-.42,.07)
+    # The prop rests in world space, independent of the bark snap.
+    paws = [rig.matrix_world @ rig.pose.bones[key].tail for key in ('leg_FL','leg_FR')]
+    center = (paws[0]+paws[1])*.5
+    root.location=(min(center.x,-.25),center.y-.045,rig['floor_z']+.048*.9)
+    root.rotation_euler.z = D(-8)
     bone_mat=cameo_material('Barkimedes_Bone_Ivory',(.91,.82,.62),.48)
     bpy.ops.mesh.primitive_cylinder_add(vertices=20,radius=.027,depth=.23,location=(0,0,0),rotation=(0,D(90),0))
     shaft=bpy.context.object
@@ -423,7 +426,7 @@ def add_bone_prop(rig):
     return root
 
 
-def pose_barkimedes(rig, start, end, bark, bone):
+def pose_barkimedes(rig, start, end, bark):
     for pb in rig.pose.bones:
         pb.rotation_mode='XYZ'
     body=rig.pose.bones.get('body')
@@ -451,7 +454,6 @@ def pose_barkimedes(rig, start, end, bark, bone):
             ears.append((ear,ear.rotation_euler.copy(),side,amount))
     tail=rig.pose.bones.get('tail')
     tail_base_rotation=tail.rotation_euler.copy() if tail else None
-    bone_base=bone.location.copy()
     chew_end=max(start,min(end,bark-2 if bark else end))
     for k,frame in enumerate(range(start,chew_end+1,6)):
         chew=1 if k%2==0 else 0
@@ -463,12 +465,6 @@ def pose_barkimedes(rig, start, end, bark, bone):
                            head_base_location.z+.045-.025*chew)
             head.keyframe_insert('rotation_euler',frame=frame)
             head.keyframe_insert('location',frame=frame)
-            bpy.context.view_layer.update()
-            muzzle=head.matrix.translation.copy()
-            bone.location=(muzzle.x+.02,muzzle.y-.12,muzzle.z-.07)
-        else:
-            bone.location=bone_base
-        bone.keyframe_insert('location',frame=frame)
     for frame in range(start,chew_end+1,5):
         swing=math.sin((frame-start)*.55)
         for ear,base,side,amount in ears:
@@ -505,7 +501,6 @@ def pose_barkimedes(rig, start, end, bark, bone):
                 if recovery_frame<=end:
                     brow.location=brow_base; brow.keyframe_insert('location',frame=recovery_frame)
                     brow.keyframe_insert('location',frame=end)
-        bone_pre_bark=bone_base.copy()
         if head:
             head.rotation_euler=(head_base_rotation.x+D(-2),head_base_rotation.y,
                                  head_base_rotation.z+D(-2))
@@ -513,9 +508,6 @@ def pose_barkimedes(rig, start, end, bark, bone):
                            head_base_location.z+.045)
             head.keyframe_insert('rotation_euler',frame=pre_bark)
             head.keyframe_insert('location',frame=pre_bark)
-            bpy.context.view_layer.update()
-            muzzle=head.matrix.translation.copy()
-            bone_pre_bark=(muzzle.x+.02,muzzle.y-.12,muzzle.z-.07)
             head.rotation_euler=(head_base_rotation.x+D(-32),head_base_rotation.y+D(5),
                                  head_base_rotation.z+D(-8))
             head.location=(head_base_location.x,head_base_location.y-.02,
@@ -538,14 +530,6 @@ def pose_barkimedes(rig, start, end, bark, bone):
             if recovery_frame<=end:
                 body.rotation_euler=(D(58),0,0); body.keyframe_insert('rotation_euler',frame=recovery_frame)
                 body.keyframe_insert('rotation_euler',frame=end)
-        bone.location=bone_pre_bark
-        bone.keyframe_insert('location',frame=pre_bark)
-        bone.location=bone_base
-        bone.keyframe_insert('location',frame=bark)
-        bone.keyframe_insert('location',frame=hold_frame)
-        if recovery_frame<=end:
-            bone.keyframe_insert('location',frame=recovery_frame)
-            bone.keyframe_insert('location',frame=end)
 
 
 def room_height(x, y, ceiling):
@@ -611,9 +595,10 @@ def build_room(clip):
     bg.inputs['Color'].default_value=(.32,.30,.28,1); bg.inputs['Strength'].default_value=.45
     ref._append_collection(ref.LIVING_ROOM_BLEND,'living_room')
     # Probe the bare set before adding cast or props.
+    benny_x = -.69
     supports = [(room_height(x,1.39,.80), max(room_height(x+d,.90,.16) for d in (-.13,0,.13)))
-                for x in (-.50,.58)]
-    rug = max(room_height(-.12,y,.15) for y in (-.72,-.42,-.22,.05))
+                for x in (benny_x,.58)]
+    rug = room_height(-.23,-.42,.15)
     col_benny=ref._append_collection(ref.BENNY_BLEND,'Benny')
     col_lorenza=ref._append_collection(ref.LORENZA_BLEND,'Lorenza')
     col_bark=ref._append_collection(ref.BARK_BLEND,'barkimedes')
@@ -629,9 +614,9 @@ def build_room(clip):
     ref.add_front_cage_bars(root)
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
-    benny.location=(-.50,1.39,0); benny.rotation_euler=(0,0,D(16))
+    benny.location=(benny_x,1.39,0); benny.rotation_euler=(0,0,D(16))
     lorenza.location=(.58,1.39,0); lorenza.rotation_euler=(0,0,D(-10))
-    bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
+    bark_rig.location=(-.23,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
     benny_cup=add_coffee_mug('Benny_Coffee',benny,(-.24,-.18,.82))
@@ -657,8 +642,7 @@ def build_room(clip):
                         '-i',str(work/clip['voice']),'-t',str(n/30),'-ar','44100','-ac','1',str(trimmed)],check=True)
         ls.apply_wav_lipsync(body, hamedes, str(trimmed), start_frame=1, fps=30, intensity=1.1, head_nod_deg=0, eyes=None)
         ls.move_mouth_animation_to_live(body)
-    bone=add_bone_prop(bark_rig)
-    pose_barkimedes(bark_rig,1,n,bark,bone)
+    pose_barkimedes(bark_rig,1,n,bark)
     fit_sitter(benny,'Benny',*supports[0],n)
     fit_sitter(lorenza,'Lorenza',*supports[1],n)
     bark_rig['floor_z'] = rug
@@ -666,11 +650,12 @@ def build_room(clip):
     heights = []
     for f in range(1,n+1):
         scene.frame_set(f)
-        heights.append(rug+.002-min(p.z for p in room_vertices('barkimedes')))
+        heights.append(rug-min(p.z for p in room_vertices('barkimedes')))
     for f,z in enumerate(heights,1):
         bark_rig.location.z = z
         bark_rig.keyframe_insert('location',index=2,frame=f)
     scene.frame_set(1)
+    add_bone_prop(bark_rig)
     # Bright, even living-room lighting.
     def area(name,loc,target,energy,size,color):
         data=bpy.data.lights.new(name,'AREA'); data.energy=energy; data.size=size; data.color=color
@@ -681,8 +666,8 @@ def build_room(clip):
     cam_data=bpy.data.cameras.new('Cam_LivingRoom_Cameo'); cam=bpy.data.objects.new('Cam_LivingRoom_Cameo',cam_data)
     scene.collection.objects.link(cam); scene.camera=cam
     wide=((1.68,-3.65,1.26),(.34,.30,.90),27)
-    benny_shot=((- .35,-.98,1.28),(-.50,1.39,1.00),36)
-    bark_shot=((-.42,-1.80,.28),(-.12,-.58,.36),42)
+    benny_shot=((benny_x+.15,-.98,1.28),(benny_x,1.39,1.00),36)
+    bark_shot=((-.53,-1.80,.28),(-.23,-.58,.31),42)
     set_camera(cam,1,*wide)
     if b['i']==0:
         set_camera(cam,6,*wide); set_camera(cam,22,*benny_shot); set_camera(cam,n,*benny_shot)
