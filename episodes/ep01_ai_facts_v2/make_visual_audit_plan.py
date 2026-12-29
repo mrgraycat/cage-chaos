@@ -24,6 +24,7 @@ def add(clip_id, label, local_frame):
 
 
 add('room_00', 'opener-wide', 1)
+add('room_00', 'opener-wide-late', 6)
 add('room_00', 'opener-benny-punch-in', 24)
 for i in (*range(1,12), 13):
     add(f'cage_{i:02}', f'line-{i:02}-start', 1)
@@ -38,9 +39,12 @@ add('cage_04', 'interior-closeup-open-front', closeup_frame)
 room_fact5 = by_id['room_06']
 bark = room_fact5['beat']['bark'] - room_fact5['start'] + 1
 add('room_06', 'fact-05-wide-chewing', 1)
+add('room_06', 'fact-05-mid-chew', bark - 18)
 add('room_06', 'fact-05-before-bark', bark - 10)
 add('room_06', 'fact-05-after-bark-punch-in', bark + 2)
+add('room_06', 'fact-05-barkimedes-front-punch-in', bark + 4)
 add('room_12', 'line-12-wide', 1)
+add('room_12', 'line-12-wide-late', 7)
 add('room_12', 'line-12-benny-punch-in', 24)
 
 clip_ids = list(dict.fromkeys(sample['clip'] for sample in samples))
