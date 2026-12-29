@@ -284,3 +284,8 @@ This repository is standalone. Never mix its assets, scripts, voices or commits 
 - Give Hamedes subtle sway and occasional gentle paw accents, never rapid high-angle flapping.
 - Never keyframe `mouth_*` on `Hamedes_Body` under Soft Body. Route lip-sync exclusively to `Hamedes_MouthLive` with `move_mouth_animation_to_live` before simulation and retain `assert_softbody_sane` after baking to catch NaNs.
 - Keep the entire back-bar breakout and climb paths clear of the wheel drum, including between keyframes.
+
+- Cap Benny’s mouth opening at 0.35–0.40; use light smile or wide shapes instead of exposing a block of teeth.
+- Keep titles clear of every character’s hair and forehead throughout the shot.
+- Seat characters on actual supporting cushions, with hips inside the seat and soles on the floor. Never float in front of furniture.
+- No feet, boots, body, face or snout may intersect the floor or rug. Check deformed geometry through motion, including the lowest chew pose.

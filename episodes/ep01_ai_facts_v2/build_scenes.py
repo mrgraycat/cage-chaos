@@ -548,6 +548,56 @@ def pose_barkimedes(rig, start, end, bark, bone):
             bone.keyframe_insert('location',frame=end)
 
 
+def room_height(x, y, ceiling):
+    scene = bpy.context.scene
+    hit, p, *_ = scene.ray_cast(bpy.context.evaluated_depsgraph_get(), (x,y,ceiling), (0,0,-1))
+    assert hit, ('missing room support', x,y)
+    return p.z
+
+
+def room_vertices(collection):
+    dg = bpy.context.evaluated_depsgraph_get()
+    for obj in bpy.data.collections[collection].all_objects:
+        if obj.type == 'MESH' and not obj.hide_render:
+            ev = obj.evaluated_get(dg)
+            matrix = ev.matrix_world.copy()
+            for v in ev.data.vertices:
+                yield matrix @ v.co
+
+
+def fit_sitter(rig, name, seat, floor, n):
+    scene = bpy.context.scene
+    # Fit the mesh beneath the pelvis to the cushion while keeping soles planted.
+    best = None
+    for angle in range(66, 107, 2):
+        for side in ('L','R'):
+            bones = rig.pose.bones
+            for pb, deg in ((bones.get('thigh_'+side) or bones.get('upper_leg_'+side), -angle),
+                            (bones.get('shin_'+side) or bones.get('lower_leg_'+side), angle+4)):
+                pb.rotation_euler.x = D(deg)
+                for f in (1,n):
+                    pb.keyframe_insert('rotation_euler', index=0, frame=f)
+        scene.frame_set(1)
+        points = list(room_vertices(name))
+        low = min(p.z for p in points)
+        hip = min(p.z for p in points if p.y >= 1.21 and abs(p.x-rig.location.x)<.19)
+        candidate = (abs((hip-low)-(seat-floor)),angle, floor+.002-low)
+        if best is None or candidate < best:
+            best = candidate
+    error, angle, dz = best
+    for side in ('L','R'):
+        thigh = bones.get('thigh_'+side) or bones.get('upper_leg_'+side)
+        shin = bones.get('shin_'+side) or bones.get('lower_leg_'+side)
+        for pb, deg in ((thigh,-angle),(shin,angle+4)):
+            pb.rotation_euler.x = D(deg)
+            for f in (1,n):
+                pb.keyframe_insert('rotation_euler', index=0, frame=f)
+    rig.location.z += dz
+    rig['floor_z'] = floor
+    rig['seat_z'] = seat
+    print('[seat]', name, seat, floor, angle, error, flush=True)
+
+
 def build_room(clip):
     b, start, end = clip['beat'], clip['start'], clip['end']
     n = end-start+1
@@ -560,6 +610,10 @@ def build_room(clip):
     bg=world.node_tree.nodes.get('Background')
     bg.inputs['Color'].default_value=(.32,.30,.28,1); bg.inputs['Strength'].default_value=.45
     ref._append_collection(ref.LIVING_ROOM_BLEND,'living_room')
+    # Probe the bare set before adding cast or props.
+    supports = [(room_height(x,1.39,.80), max(room_height(x+d,.90,.16) for d in (-.13,0,.13)))
+                for x in (-.50,.58)]
+    rug = max(room_height(-.12,y,.15) for y in (-.72,-.42,-.22,.05))
     col_benny=ref._append_collection(ref.BENNY_BLEND,'Benny')
     col_lorenza=ref._append_collection(ref.LORENZA_BLEND,'Lorenza')
     col_bark=ref._append_collection(ref.BARK_BLEND,'barkimedes')
@@ -575,8 +629,8 @@ def build_room(clip):
     ref.add_front_cage_bars(root)
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
-    benny.location=(-.50,.70,-.34); benny.rotation_euler=(0,0,D(16))
-    lorenza.location=(1.15 if b['i'] in (0,6,12) else .70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
+    benny.location=(-.50,1.39,0); benny.rotation_euler=(0,0,D(16))
+    lorenza.location=(.58,1.39,0); lorenza.rotation_euler=(0,0,D(-10))
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
@@ -605,6 +659,18 @@ def build_room(clip):
         ls.move_mouth_animation_to_live(body)
     bone=add_bone_prop(bark_rig)
     pose_barkimedes(bark_rig,1,n,bark,bone)
+    fit_sitter(benny,'Benny',*supports[0],n)
+    fit_sitter(lorenza,'Lorenza',*supports[1],n)
+    bark_rig['floor_z'] = rug
+    # Measure each animated pose before inserting any root keys.
+    heights = []
+    for f in range(1,n+1):
+        scene.frame_set(f)
+        heights.append(rug+.002-min(p.z for p in room_vertices('barkimedes')))
+    for f,z in enumerate(heights,1):
+        bark_rig.location.z = z
+        bark_rig.keyframe_insert('location',index=2,frame=f)
+    scene.frame_set(1)
     # Bright, even living-room lighting.
     def area(name,loc,target,energy,size,color):
         data=bpy.data.lights.new(name,'AREA'); data.energy=energy; data.size=size; data.color=color
@@ -614,8 +680,8 @@ def build_room(clip):
     area('LR_Rim',(.2,1.75,2.55),(.05,.35,1.05),130,1.5,(1,.96,.9))
     cam_data=bpy.data.cameras.new('Cam_LivingRoom_Cameo'); cam=bpy.data.objects.new('Cam_LivingRoom_Cameo',cam_data)
     scene.collection.objects.link(cam); scene.camera=cam
-    wide=((.12,-3.12,1.14),(.12,.30,.93),30)
-    benny_shot=((-.35,-1.55,1.18),(-.50,.72,.95),38)
+    wide=((1.68,-3.65,1.26),(.34,.30,.90),27)
+    benny_shot=((- .35,-.98,1.28),(-.50,1.39,1.00),36)
     bark_shot=((-.42,-1.80,.28),(-.12,-.58,.36),42)
     set_camera(cam,1,*wide)
     if b['i']==0:

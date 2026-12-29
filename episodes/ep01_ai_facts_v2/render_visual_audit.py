@@ -80,6 +80,15 @@ for sample in samples:
     frame = sample['local_frame']
     label = sample['label']
     scene.frame_set(frame)
+    if clip['kind'] == 'room':
+        for name in ('Benny', 'Lorenza', 'barkimedes'):
+            actor = bpy.data.objects[name + ('_rig' if name == 'barkimedes' else '_Rig')]
+            points = list(builder.room_vertices(name))
+            gap = min(p.z for p in points) - actor['floor_z']
+            assert 0 <= gap <= .006, (label, name, 'floor clearance', gap)
+            if name != 'barkimedes':
+                hip = min(p.z for p in points if p.y >= 1.21 and abs(p.x-actor.location.x)<.19)
+                assert abs(hip-actor['seat_z']) <= .025, (label, name, 'seat gap', hip-actor['seat_z'])
     if label.startswith('line-') and label.endswith('-start'):
         rig = bpy.data.objects['Hamedes_Rig']
         camera = cc.active_camera_at(scene, frame)
@@ -116,8 +125,8 @@ for sample in samples:
             thigh = sitter.pose.bones.get('thigh_L') or sitter.pose.bones.get('upper_leg_L')
             shin = sitter.pose.bones.get('shin_L') or sitter.pose.bones.get('lower_leg_L')
             assert thigh and shin, (label, name, 'sitting leg bones missing')
-            assert abs(thigh.rotation_euler.x - builder.D(-72)) < .02, (label, name, 'thigh is not in seated pose')
-            assert abs(shin.rotation_euler.x - builder.D(76)) < .02, (label, name, 'shin is not in seated pose')
+            assert builder.D(-107) <= thigh.rotation_euler.x <= builder.D(-65), (label, name, 'thigh is not seated')
+            assert abs(shin.rotation_euler.x + thigh.rotation_euler.x - builder.D(4)) < .02, (label, name, 'shin is not upright')
             assert any((sitter.pose.bones.get(bone) and sitter.pose.bones[bone].rotation_euler.x < 0)
                        for bone in ('spine', 'chest')), (label, name, 'torso is not leaning back')
             if name == 'Lorenza_Rig':
