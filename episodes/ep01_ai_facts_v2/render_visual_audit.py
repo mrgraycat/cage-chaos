@@ -38,6 +38,11 @@ scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGB'
 scene.render.image_settings.compression = 35
 print(f'[audit rig] Barkimedes bones: {sorted(bpy.data.objects["barkimedes_rig"].pose.bones.keys()) if bpy.data.objects.get("barkimedes_rig") else "not in this scene"}', flush=True)
+bark_collection = next((collection for collection in bpy.data.collections if collection.name.lower().startswith('barkimedes')), None)
+if bark_collection:
+    bark_shape_keys = [(obj.name, [key.name for key in obj.data.shape_keys.key_blocks])
+                       for obj in bark_collection.all_objects if obj.type == 'MESH' and obj.data.shape_keys]
+    print(f'[audit rig] Barkimedes shape keys: {bark_shape_keys}', flush=True)
 
 
 def projected(camera, point):
