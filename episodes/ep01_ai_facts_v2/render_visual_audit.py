@@ -37,12 +37,6 @@ scene.render.resolution_percentage = 70
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGB'
 scene.render.image_settings.compression = 35
-print(f'[audit rig] Barkimedes bones: {sorted(bpy.data.objects["barkimedes_rig"].pose.bones.keys()) if bpy.data.objects.get("barkimedes_rig") else "not in this scene"}', flush=True)
-bark_collection = next((collection for collection in bpy.data.collections if collection.name.lower().startswith('barkimedes')), None)
-if bark_collection:
-    bark_shape_keys = [(obj.name, [key.name for key in obj.data.shape_keys.key_blocks])
-                       for obj in bark_collection.all_objects if obj.type == 'MESH' and obj.data.shape_keys]
-    print(f'[audit rig] Barkimedes shape keys: {bark_shape_keys}', flush=True)
 
 
 def projected(camera, point):
@@ -64,6 +58,18 @@ def bone_point(rig, name):
 
 def mesh_corners(objects):
     return [obj.matrix_world @ Vector(corner) for obj in objects if obj.type == 'MESH' for corner in obj.bound_box]
+
+
+def pose_delta(bone, current_frame, reference_frame):
+    scene.frame_set(reference_frame)
+    bpy.context.view_layer.update()
+    reference_rotation = Vector(bone.rotation_euler[:])
+    reference_location = bone.location.copy()
+    scene.frame_set(current_frame)
+    bpy.context.view_layer.update()
+    current_rotation = Vector(bone.rotation_euler[:])
+    current_location = bone.location.copy()
+    return (current_rotation-reference_rotation).length, (current_location-reference_location).length, reference_location, current_location
 
 
 ROOM_WIDE_LABELS = {'opener-wide', 'opener-wide-late', 'fact-05-wide-chewing', 'line-12-wide', 'line-12-wide-late'}
@@ -139,9 +145,10 @@ for sample in samples:
         camera = cc.active_camera_at(scene, frame)
         assert camera and camera.name == 'Cam_LivingRoom_Cameo', (label, camera.name if camera else None)
         rig = bpy.data.objects['barkimedes_rig']
+        head_bone = rig.pose.bones.get('head')
         head = bone_point(rig, 'head')
         bone = bpy.data.objects['Barkimedes_Bone_Root']
-        assert head is not None, (label, 'Barkimedes head bone missing')
+        assert head_bone and head is not None, (label, 'Barkimedes head bone missing')
         assert_in_frame(label, camera, [head, bone.matrix_world.translation], margin=.04)
         facing = rig.matrix_world.to_3x3() @ Vector((0,-1,0))
         to_camera = camera.matrix_world.translation - head
@@ -149,21 +156,25 @@ for sample in samples:
         eyes = [rig.pose.bones.get(name) for name in ('eye_L', 'eye_R')]
         eyes = [eye for eye in eyes if eye is not None]
         assert eyes, (label, 'Barkimedes eye bones missing')
-        jaw_bones = [pb for pb in rig.pose.bones if 'jaw' in pb.name.lower() or 'mouth' in pb.name.lower()]
-        mouth_keys = [key for obj in bpy.data.objects if obj.type == 'MESH' and obj.data.shape_keys
-                      for key in obj.data.shape_keys.key_blocks
-                      if any(token in key.name.lower() for token in ('chew', 'jaw', 'mouth_open', 'mouth open'))]
-        jaw_angle = max((abs(jaw.rotation_euler.x) for jaw in jaw_bones), default=0)
-        mouth_value = max((key.value for key in mouth_keys), default=0)
         if label == 'fact-05-mid-chew':
             assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should be normal while chewing', [eye.scale[:] for eye in eyes])
-            assert jaw_angle >= builder.D(1) or mouth_value >= .1, (label, 'no visible chew motion')
+            rotation_delta, location_delta, _, _ = pose_delta(head_bone, frame, max(scene.frame_start, frame-2))
+            assert rotation_delta >= builder.D(1.5) or location_delta >= .01, (label, 'Barkimedes head is not bobbing onto the bone', rotation_delta, location_delta)
+            bone_distance = (head - bone.matrix_world.translation).length
+            assert bone_distance <= .85, (label, 'chewing bone is not near Barkimedes head', bone_distance)
         elif label == 'fact-05-before-bark':
             assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should remain normal before the bark', [eye.scale[:] for eye in eyes])
         else:
             assert all(eye.scale.x >= 1.5 for eye in eyes), (label, 'bark reaction eyes are not enlarged', [eye.scale[:] for eye in eyes])
-            assert jaw_angle >= builder.D(8) or mouth_value >= .5, (label, 'bark mouth is not open')
-        print(f'[framing check] {label}: frontal face and bone visible; eye/mouth pose verified', flush=True)
+            reference_frame = max(scene.frame_start, frame-6)
+            head_rotation_delta, head_location_delta, _, _ = pose_delta(head_bone, frame, reference_frame)
+            assert head_rotation_delta >= builder.D(12) or head_location_delta >= .04, (label, 'Barkimedes head did not snap for the bark', head_rotation_delta, head_location_delta)
+            for name in ('brow_L', 'brow_R'):
+                brow = rig.pose.bones.get(name)
+                assert brow is not None, (label, name, 'brow bone missing')
+                _, _, previous_location, current_location = pose_delta(brow, frame, reference_frame)
+                assert current_location.z - previous_location.z >= .02, (label, name, 'brow did not lift for the bark')
+        print(f'[framing check] {label}: frontal face and bone visible; head/eye pose verified', flush=True)
     path = out / f'{clip_id}__{label}.png'
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

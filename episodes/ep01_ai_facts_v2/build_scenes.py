@@ -317,7 +317,7 @@ def add_bone_prop(rig):
     return root
 
 
-def pose_barkimedes(rig, objects, start, end, bark, bone):
+def pose_barkimedes(rig, start, end, bark, bone):
     for pb in rig.pose.bones:
         pb.rotation_mode='XYZ'
     body=rig.pose.bones.get('body')
@@ -334,65 +334,102 @@ def pose_barkimedes(rig, objects, start, end, bark, bone):
             paw.keyframe_insert('rotation_euler',frame=start)
             paw.keyframe_insert('rotation_euler',frame=end)
     head=rig.pose.bones.get('head')
-    if head:
-        for k,frame in enumerate(range(start,end+1,6)):
-            chew=1 if k%2 else 0
-            head.rotation_euler=(D(-10-3*chew),D(1.5*math.sin(frame*.12)),D(-4+2*chew))
-            head.keyframe_insert('rotation_euler',frame=frame)
+    head_base_rotation=head.rotation_euler.copy() if head else None
+    head_base_location=head.location.copy() if head else None
+    ears=[]
+    for name in ('ear_L','ear_R','ear_tip_L','ear_tip_R'):
+        ear=rig.pose.bones.get(name)
+        if ear:
+            side=-1 if name.endswith('_L') else 1
+            amount=1.5 if 'tip' in name else 1
+            ears.append((ear,ear.rotation_euler.copy(),side,amount))
     tail=rig.pose.bones.get('tail')
-    if tail:
-        for k,frame in enumerate(range(start,end+1,5)):
-            tail.rotation_euler=(0,0,D(17 if k%2 else -17))
-            tail.keyframe_insert('rotation_euler',frame=frame)
-    jaw_bones=[pb for pb in rig.pose.bones if 'jaw' in pb.name.lower() or 'mouth' in pb.name.lower()]
+    tail_base_rotation=tail.rotation_euler.copy() if tail else None
     bone_base=bone.location.copy()
+    chew_end=max(start,min(end,bark-2 if bark else end))
+    for k,frame in enumerate(range(start,chew_end+1,6)):
+        chew=1 if k%2==0 else 0
+        if head:
+            head.rotation_euler=(head_base_rotation.x+D(-7-11*chew),
+                                 head_base_rotation.y+D(1.5*math.sin(frame*.12)),
+                                 head_base_rotation.z+D(-3+4*chew))
+            head.location=(head_base_location.x,head_base_location.y-.055*chew,
+                           head_base_location.z-.025*chew)
+            head.keyframe_insert('rotation_euler',frame=frame)
+            head.keyframe_insert('location',frame=frame)
+        bone.location=(bone_base.x,bone_base.y-.055*chew,bone_base.z+.025*chew)
+        bone.keyframe_insert('location',frame=frame)
+    for frame in range(start,chew_end+1,5):
+        swing=math.sin((frame-start)*.55)
+        for ear,base,side,amount in ears:
+            ear.rotation_euler=(base.x+D(2*amount*swing),base.y+D(3*side*swing),
+                                base.z+D(5*side*swing))
+            ear.keyframe_insert('rotation_euler',frame=frame)
+        if tail:
+            tail.rotation_euler=(tail_base_rotation.x+D(4*swing),
+                                 tail_base_rotation.y+D(3*swing),
+                                 tail_base_rotation.z+D(18*swing))
+            tail.keyframe_insert('rotation_euler',frame=frame)
     if bark:
+        pre_bark=max(start,bark-2)
+        hold_frame=min(end,bark+4)
+        recovery_frame=bark+9
         for name in ('eye_L','eye_R'):
             eye=rig.pose.bones.get(name)
             if eye:
                 eye.scale=(1,1,1); eye.keyframe_insert('scale',frame=start)
-                eye.keyframe_insert('scale',frame=bark-2)
+                eye.keyframe_insert('scale',frame=pre_bark)
                 eye.scale=(1.72,1.72,1.72); eye.keyframe_insert('scale',frame=bark)
-                eye.keyframe_insert('scale',frame=end)
+                eye.keyframe_insert('scale',frame=hold_frame)
+                if recovery_frame<=end:
+                    eye.scale=(1,1,1); eye.keyframe_insert('scale',frame=recovery_frame)
+                    eye.keyframe_insert('scale',frame=end)
         for name in ('brow_L','brow_R'):
             brow=rig.pose.bones.get(name)
             if brow:
-                brow.location=(0,0,0); brow.keyframe_insert('location',frame=bark-2)
-                brow.location=(0,0,.032); brow.keyframe_insert('location',frame=bark)
-                brow.keyframe_insert('location',frame=end)
+                brow_base=brow.location.copy()
+                brow.location=brow_base; brow.keyframe_insert('location',frame=pre_bark)
+                brow.location=brow_base.copy(); brow.location.z+=.05
+                brow.keyframe_insert('location',frame=bark)
+                brow.keyframe_insert('location',frame=hold_frame)
+                if recovery_frame<=end:
+                    brow.location=brow_base; brow.keyframe_insert('location',frame=recovery_frame)
+                    brow.keyframe_insert('location',frame=end)
         if head:
-            head.rotation_euler=(D(-18),D(2),D(-2)); head.keyframe_insert('rotation_euler',frame=bark)
+            head.rotation_euler=(head_base_rotation.x+D(-7),head_base_rotation.y,
+                                 head_base_rotation.z+D(-3))
+            head.location=head_base_location
+            head.keyframe_insert('rotation_euler',frame=pre_bark)
+            head.keyframe_insert('location',frame=pre_bark)
+            head.rotation_euler=(head_base_rotation.x+D(-32),head_base_rotation.y+D(5),
+                                 head_base_rotation.z+D(-8))
+            head.location=(head_base_location.x,head_base_location.y-.02,
+                           head_base_location.z+.045)
+            head.keyframe_insert('rotation_euler',frame=bark)
+            head.keyframe_insert('location',frame=bark)
+            head.keyframe_insert('rotation_euler',frame=hold_frame)
+            head.keyframe_insert('location',frame=hold_frame)
+            if recovery_frame<=end:
+                head.rotation_euler=(head_base_rotation.x+D(-7),head_base_rotation.y,
+                                     head_base_rotation.z+D(-3))
+                head.location=head_base_location
+                head.keyframe_insert('rotation_euler',frame=recovery_frame)
+                head.keyframe_insert('location',frame=recovery_frame)
+                head.keyframe_insert('rotation_euler',frame=end)
+                head.keyframe_insert('location',frame=end)
         if body:
             body.rotation_euler=(D(48),0,0); body.keyframe_insert('rotation_euler',frame=bark)
-        bone.location=(bone_base.x,bone_base.y,bone_base.z+.025)
-        bone.keyframe_insert('location',frame=bark-2)
-    chew_keys=[]
-    for obj in objects:
-        if obj.type!='MESH' or not obj.data.shape_keys:
-            continue
-        for key in obj.data.shape_keys.key_blocks:
-            label=key.name.lower()
-            if 'chew' in label or 'jaw' in label or 'mouth_open' in label or 'mouth open' in label:
-                chew_keys.append(key)
-    for k,frame in enumerate(range(start,end+1,6)):
-        value=.55 if k%2 else .08
-        for key in chew_keys:
-            key.value=value; key.keyframe_insert('value',frame=frame)
-        for jaw in jaw_bones:
-            jaw.rotation_euler=(D(11 if k%2 else 2),0,0)
-            jaw.keyframe_insert('rotation_euler',frame=frame)
-        if frame < (bark-2 if bark else end):
-            bone.location=(bone_base.x+(.012 if k%2 else 0),bone_base.y,bone_base.z+(.025 if k%2 else 0))
-            bone.keyframe_insert('location',frame=frame)
-    if bark:
-        for key in chew_keys:
-            key.value=.95; key.keyframe_insert('value',frame=bark)
-            key.value=.15; key.keyframe_insert('value',frame=min(end,bark+5))
-        for jaw in jaw_bones:
-            jaw.rotation_euler=(D(28),0,0); jaw.keyframe_insert('rotation_euler',frame=bark)
-            jaw.rotation_euler=(0,0,0); jaw.keyframe_insert('rotation_euler',frame=min(end,bark+5))
-        bone.location=(bone_base.x,bone_base.y-.10,max(.015,bone_base.z-.045))
-        bone.keyframe_insert('location',frame=min(end,bark+2))
+            if recovery_frame<=end:
+                body.rotation_euler=(D(58),0,0); body.keyframe_insert('rotation_euler',frame=recovery_frame)
+                body.keyframe_insert('rotation_euler',frame=end)
+        bone.location=(bone_base.x,bone_base.y-.055,bone_base.z+.025)
+        bone.keyframe_insert('location',frame=pre_bark)
+        bone.location=(bone_base.x,bone_base.y-.10,bone_base.z+.035)
+        bone.keyframe_insert('location',frame=bark)
+        bone.keyframe_insert('location',frame=hold_frame)
+        if recovery_frame<=end:
+            bone.location=bone_base; bone.keyframe_insert('location',frame=recovery_frame)
+            bone.keyframe_insert('location',frame=end)
 
 
 def build_room(clip):
@@ -450,7 +487,7 @@ def build_room(clip):
                         '-i',str(work/clip['voice']),'-t',str(n/30),'-ar','44100','-ac','1',str(trimmed)],check=True)
         ls.apply_wav_lipsync(body, hamedes, str(trimmed), start_frame=1, fps=30, intensity=1.1, head_nod_deg=0, eyes=None)
     bone=add_bone_prop(bark_rig)
-    pose_barkimedes(bark_rig,col_bark.objects,1,n,bark,bone)
+    pose_barkimedes(bark_rig,1,n,bark,bone)
     # Bright, even living-room lighting.
     def area(name,loc,target,energy,size,color):
         data=bpy.data.lights.new(name,'AREA'); data.energy=energy; data.size=size; data.color=color
