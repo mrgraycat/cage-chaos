@@ -276,3 +276,11 @@ This repository is standalone. Never mix its assets, scripts, voices or commits 
 - **Stay well under GitHub's 100 MB single-file cap:** Compress every final H.264 MP4 cleanly to **under 35–40 MB** (GitHub warns at 50 MB and hard-rejects at 100 MB). Never commit raw PNG frames, `.blend` physics caches, or scratch WAVs.
 - **Review via GitHub Actions artifact first:** Upload the review MP4 as a GitHub Actions workflow artifact on a preview branch (`preview/...`) so Ben can watch and approve it first — keep `main` untouched and the MP4 out of Git until Ben gives the green light.
 
+
+
+## Permanent staging rules for every episode
+
+- Place all source pills on the bottom safe zone (cy ≈ 1700 at 1080×1920), clear of every face.
+- Give Hamedes subtle sway and occasional gentle paw accents, never rapid high-angle flapping.
+- Never keyframe `mouth_*` on `Hamedes_Body` under Soft Body. Route lip-sync exclusively to `Hamedes_MouthLive` with `move_mouth_animation_to_live` before simulation and retain `assert_softbody_sane` after baking to catch NaNs.
+- Keep the entire back-bar breakout and climb paths clear of the wheel drum, including between keyframes.

@@ -57,7 +57,7 @@ for idx, fact in enumerate(script['facts']):
         badge = f'FACT {idx:02d} / 10'
     bf = ImageFont.truetype(str(font_path), 54)
     bw = int(d.textlength(badge, font=bf))
-    y = 155
+    y = 85 if is_hook else 155
     d.rounded_rectangle([W//2-bw//2-26, y, W//2+bw//2+26, y+70], radius=16, fill=(20, 15, 12, 225))
     d.text((W//2, y+33), badge, font=bf, fill=YELLOW, anchor='mm')
     y += 104
@@ -82,7 +82,7 @@ for idx, fact in enumerate(script['facts']):
         cfont = ImageFont.truetype(str(font_path), 38)
         assert d.textlength(citation, font=cfont) <= W - 2*M - 56, citation
         cw = int(d.textlength(citation, font=cfont))
-        cy = y + 20 if idx == 5 else 1210
+        cy = 1700
         d.rounded_rectangle([W//2-cw//2-30, cy, W//2+cw//2+30, cy+64], radius=30, fill=(18, 15, 13, 232), outline=(255, 255, 255, 170), width=3)
         d.text((W//2, cy+30), citation, font=cfont, fill=WHITE, anchor='mm')
     path = out / f'fact_{idx:02d}.png'

@@ -190,7 +190,7 @@ def build_cage(clip, bake=True):
         if settled < n-5:
             sb.key_expression_hold('glare' if b['i'] in (10,11) else b.get('expression','glare'), settled+1, arm, body)
     if settled < n-4:
-        sb.talk_gestures(arm, max(2, settled+1), n-2, energy=1.08, step=5, seed=11+b['i'])
+        sb.talk_gestures(arm, max(2, settled+1), n-2, energy=.9, step=12, seed=11+b['i'])
     res = ls.apply_wav_lipsync(body, arm, str(work/clip['voice']), start_frame=1, fps=30, intensity=1.2, head_nod_deg=4.5, eyes='auto')
     bring_back_bar_path_in_front_of_wheel(arm, action)
     ls.move_mouth_animation_to_live(body)
@@ -208,6 +208,18 @@ def build_cage(clip, bake=True):
                 m.name = 'CUT_Cam_Wide'
         scene.camera = wide
         print('[staging] back-bar clip framed on Cam_Wide so Hamedes stays clear of the wheel', flush=True)
+    if b['i'] in (2,8,9):
+        # Keep a front wide from the first frame through the action, including Fact 8.
+        wide = cams['Cam_Wide']
+        scene.camera = wide
+        for marker in scene.timeline_markers:
+            if marker.camera:
+                marker.camera = wide
+                marker.name = 'CUT_Cam_Wide'
+        track = wide.constraints.new('DAMPED_TRACK')
+        track.target = arm
+        track.subtarget = 'belly'
+        track.track_axis = 'TRACK_NEGATIVE_Z'
     # One punch-in per clip, timed to the close-up rather than to a hard cut.
     closeups = [f for f,a in camera_sequence(b,n,first) if a=='CloseUp']
     if closeups:
@@ -562,7 +574,7 @@ def build_room(clip):
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
     benny.location=(-.50,.70,-.34); benny.rotation_euler=(0,0,D(16))
-    lorenza.location=(1.15 if b['i']==6 else .70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
+    lorenza.location=(1.15 if b['i'] in (0,6,12) else .70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'

@@ -779,24 +779,20 @@ def talk_gestures(arm, start_frame, end_frame, energy=1.0, step=4, seed=5, paws=
         belly.keyframe_insert("scale", frame=f)
         belly.keyframe_insert("rotation_euler", frame=f)
         if paws:
-            # alternate which paw gestures; lift on the beat
-            phase = math.sin(t * 2 * math.pi * 1.25)
-            lift_l = max(0.0, phase)
-            lift_r = max(0.0, -phase)
+            # One relaxed accent every two seconds, alternating sides.
+            phase = math.sin(t * 2 * math.pi * .25)
+            lift_l = max(0.0, phase)**4
+            lift_r = max(0.0, -phase)**4
             for bn, lift, sgn in (("arm_L", lift_l, 1), ("arm_R", lift_r, -1)):
                 pb = arm.pose.bones.get(bn)
                 if pb:
-                    pb.rotation_euler = (D(-55 * e) * lift, D(12 * e * sgn) * lift, D(18 * e * sgn) * lift)
+                    pb.rotation_euler = (D(-20 * e) * lift, D(3 * e * sgn) * lift, D(4 * e * sgn) * lift)
                     pb.keyframe_insert("rotation_euler", frame=f)
             for bn, lift, sgn in (("paw_front_L", lift_l, 1), ("paw_front_R", lift_r, -1)):
                 pb = arm.pose.bones.get(bn)
                 if pb:
-                    # front paws are weighted to paw_front_L/R (there is no arm_L/R vertex group);
-                    # bone-local -Z lifts the paw up and forward, local X swings it sideways.
-                    wave = math.sin(t * 2 * math.pi * 2.5) * lift
-                    # local -Z moves the paw up (+Z world) and forward toward camera (-Y world)
-                    pb.location = (0.04 * e * sgn * wave, 0.0, -0.30 * e * lift)
-                    pb.rotation_euler = (D(-15 * e) * lift, 0, D(12 * e) * wave)
+                    pb.location = (.009 * e * sgn * lift, 0.0, -.065 * e * lift)
+                    pb.rotation_euler = (D(-4 * e) * lift, 0, D(3 * e * sgn) * lift)
                     pb.keyframe_insert("location", frame=f)
                     pb.keyframe_insert("rotation_euler", frame=f)
         if ears:

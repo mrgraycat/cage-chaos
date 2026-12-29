@@ -49,12 +49,12 @@ def encode(crf, out):
 
 
 chosen=None
-for crf in (20,22,24,26,28):
+for crf in (21,22,23,24,26,28):
     candidate=work/'encode_candidate.mp4'
     encode(crf,candidate)
     size=candidate.stat().st_size
     print(f'[encode] crf={crf} size={size/1_000_000:.2f} MB', flush=True)
-    if size <= 35_000_000:
+    if size <= 30_000_000 or (crf == 28 and size < 35_000_000):
         shutil.copyfile(candidate,str(target)); chosen=crf; break
 assert chosen is not None, 'Could not encode review MP4 under 35 MB'
 probe=json.loads(run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',target],True).stdout)

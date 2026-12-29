@@ -304,13 +304,17 @@ def _apply_benny_wav_lipsync(benny_mouth, benny_arm, wav_path, start_frame, fps=
         f = start_frame + i
         loud = float(an["loud"][i])
         voiced = loud > 0.14
-        open_v = min(1.0, loud * 1.15) if voiced else 0.0
-        wide_v = min(0.75, loud * 0.85) if (voiced and i % 4 in (1, 2)) else 0.0
-        o_v = min(0.75, loud * 0.80) if (voiced and i % 4 == 3) else 0.0
-        smirk_v = max(0.25, 0.65 - 0.45 * open_v)
+        open_v = min(.38, loud * .42) if voiced else 0.0
+        wide_v = min(.16, loud * .18) if voiced else 0.0
+        o_v = min(.10, loud * .12) if voiced and i % 4 == 3 else 0.0
+        smirk_v = .10 + .12 * open_v
 
         vals = {"smirk": smirk_v, "talk_open": open_v, "talk_wide": wide_v, "talk_o": o_v}
         for k, v in vals.items():
+            if k == 'talk_open' and k not in sk.key_blocks:
+                k = 'Mouth_Open'
+            if k == 'talk_wide' and k not in sk.key_blocks:
+                k = 'Smile'
             if k in sk.key_blocks:
                 sk.key_blocks[k].value = v
                 sk.key_blocks[k].keyframe_insert("value", frame=f)
