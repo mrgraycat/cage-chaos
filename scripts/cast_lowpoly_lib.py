@@ -675,6 +675,8 @@ def build_faceted_hand(ch, side_sign, wrist_pos, dir_vec, hand_scale, skin_mat="
     lat = lat / np.linalg.norm(lat) * (1.0 if (lat[0] * side_sign) >= 0 else -1.0)
     fwd = np.cross(d, lat)
     fwd = fwd / np.linalg.norm(fwd)
+    if fwd[1] > 0:
+        fwd = -fwd
 
     def pt(u_d, u_lat, u_fwd):
         return w + (d * u_d + lat * u_lat + fwd * u_fwd) * hand_scale
