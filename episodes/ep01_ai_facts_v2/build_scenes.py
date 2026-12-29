@@ -20,6 +20,8 @@ import softbody_reactions as sb
 work = None
 scenes = None
 D = math.radians
+BACK_BAR_FORWARD_SHIFT = 1.05
+BACK_BAR_RIGHT_SHIFT = 0.45
 
 ACTIONS = {
     'escape_fail_bars': lambda arm, body, b, n: sb.escape_fail_bars(arm, body, start_frame=35, side='back', height=1.02, expression='chaotic'),
@@ -94,6 +96,72 @@ def open_front_for_closeups():
     print(f'[open-front] Removed {components} front-frame components; side and rear bars retained', flush=True)
 
 
+
+def bring_back_bar_path_in_front_of_wheel(arm, action):
+    """Back-bar breakouts/climbs parked Hamedes at y=0.78, inside the wheel drum
+    (wheel spans x -1.475..0.195, y 0.265..0.97), so his tan back blended into the wheel.
+    Pull the back-bar portion of his path forward (toward camera) so he stands in front of
+    the wheel, fully visible and separated from it, while staying centered in frame."""
+    if action not in ('escape_fail_bars', 'climb_bars'):
+        return
+    ad = arm.animation_data
+    if not ad or not ad.action:
+        return
+    ycurves = [fc for fc in ad.action.fcurves if fc.data_path == 'location' and fc.array_index == 1]
+    if not ycurves:
+        return
+    fy = ycurves[0]
+    for k in fy.keyframe_points:
+        y = k.co.y
+        w = max(0.0, min(1.0, (y - 0.25) / 0.45))
+        if w <= 0:
+            continue
+        dy = -BACK_BAR_FORWARD_SHIFT * w
+        k.co.y += dy
+        k.handle_left.y += dy
+        k.handle_right.y += dy
+    fy.update()
+    fx = [fc for fc in ad.action.fcurves if fc.data_path == 'location' and fc.array_index == 0]
+    if fx:
+        fx = fx[0]
+        for k in fx.keyframe_points:
+            y = fy.evaluate(k.co.x)
+            w = max(0.0, min(1.0, (y + BACK_BAR_FORWARD_SHIFT - 0.25) / 0.45)) if y < 0.25 else max(0.0, min(1.0, (y - 0.25) / 0.45))
+            # after the forward pull, the back-bar keys sit near y = 0.78 - 1.05 = -0.27
+            if y > -0.05:
+                continue
+            dx = BACK_BAR_RIGHT_SHIFT
+            k.co.y += dx
+            k.handle_left.y += dx
+            k.handle_right.y += dx
+        fx.update()
+    print('[staging] pulled back-bar path forward %.2f and right %.2f to clear the wheel' % (BACK_BAR_FORWARD_SHIFT, BACK_BAR_RIGHT_SHIFT), flush=True)
+
+
+def assert_softbody_sane(body, n, clip_id):
+    """Fail the bake loudly if the Soft Body solver ever explodes (NaN / huge vertices)."""
+    scene = bpy.context.scene
+    samples = sorted({1, 2, 3, 4, 5, 10, max(1, n // 4), max(1, n // 2), max(1, 3 * n // 4), n})
+    dg = bpy.context.evaluated_depsgraph_get()
+    for f in samples:
+        scene.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg)
+        me = ev.to_mesh()
+        nan_count = 0
+        maxabs = 0.0
+        for v in me.vertices:
+            for c in v.co:
+                if c != c or c in (float('inf'), float('-inf')):
+                    nan_count += 1
+                else:
+                    maxabs = max(maxabs, abs(c))
+        ev.to_mesh_clear()
+        if nan_count or maxabs >= 5.0:
+            raise RuntimeError(f'Soft Body exploded on {clip_id} frame {f}: nan_count={nan_count} maxabs={maxabs:.3g}')
+    print(f'[softbody-check] {clip_id} sane on frames {samples}', flush=True)
+
+
 def build_cage(clip, bake=True):
     b, n = clip['beat'], clip['end']-clip['start']+1
     bpy.ops.wm.open_mainfile(filepath=ref.MASTER_BLEND)
@@ -124,11 +192,22 @@ def build_cage(clip, bake=True):
     if settled < n-4:
         sb.talk_gestures(arm, max(2, settled+1), n-2, energy=1.08, step=5, seed=11+b['i'])
     res = ls.apply_wav_lipsync(body, arm, str(work/clip['voice']), start_frame=1, fps=30, intensity=1.2, head_nod_deg=4.5, eyes='auto')
+    bring_back_bar_path_in_front_of_wheel(arm, action)
+    ls.move_mouth_animation_to_live(body)
     print(f'[bake] {clip["id"]} mouth {res.get("end_frame")} local frames=1..{n}', flush=True)
     assert bpy.data.objects.get('Hamedes_MouthLive') is not None
     cams = bpy.data.objects
     for cut, name in camera_sequence(b, n, first):
         cc.cut_to_camera(scene, 'Cam_'+name, cut)
+    if action in ('escape_fail_bars', 'climb_bars'):
+        # Tight Medium/CloseUp cameras crop the shifted breakout and let the wheel rim cross him.
+        wide = bpy.data.objects['Cam_Wide']
+        for m in scene.timeline_markers:
+            if m.camera and m.camera.name != 'Cam_Wide':
+                m.camera = wide
+                m.name = 'CUT_Cam_Wide'
+        scene.camera = wide
+        print('[staging] back-bar clip framed on Cam_Wide so Hamedes stays clear of the wheel', flush=True)
     # One punch-in per clip, timed to the close-up rather than to a hard cut.
     closeups = [f for f,a in camera_sequence(b,n,first) if a=='CloseUp']
     if closeups:
@@ -140,6 +219,7 @@ def build_cage(clip, bake=True):
         sb.configure_softbody(body, frame_start=1, frame_end=n)
         sb.bake_softbody(body, frame_start=1, frame_end=n)
         assert any(m.type=='SOFT_BODY' and m.point_cache.is_baked for m in body.modifiers)
+        assert_softbody_sane(body, n, clip['id'])
     else:
         for modifier in body.modifiers:
             if modifier.type == 'SOFT_BODY':
@@ -482,7 +562,7 @@ def build_room(clip):
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
     benny.location=(-.50,.70,-.34); benny.rotation_euler=(0,0,D(16))
-    lorenza.location=(.70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
+    lorenza.location=(1.15 if b['i']==6 else .70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
@@ -508,6 +588,7 @@ def build_room(clip):
         subprocess.run(['ffmpeg','-y','-hide_banner','-loglevel','error','-ss',str(offset),
                         '-i',str(work/clip['voice']),'-t',str(n/30),'-ar','44100','-ac','1',str(trimmed)],check=True)
         ls.apply_wav_lipsync(body, hamedes, str(trimmed), start_frame=1, fps=30, intensity=1.1, head_nod_deg=0, eyes=None)
+        ls.move_mouth_animation_to_live(body)
     bone=add_bone_prop(bark_rig)
     pose_barkimedes(bark_rig,1,n,bark,bone)
     # Bright, even living-room lighting.

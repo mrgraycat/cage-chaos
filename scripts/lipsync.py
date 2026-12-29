@@ -232,6 +232,70 @@ def ensure_live_mouth(body=None, arm=None):
     return mo
 
 
+def move_mouth_animation_to_live(body=None, live=None):
+    """Keep animated mouth shape keys OFF Hamedes_Body while Soft Body is active.
+
+    Keyframing mouth_* shape keys on Hamedes_Body underneath its Soft Body modifier makes the
+    Soft Body solver explode (vertices go to ~1e15, then NaN), so the whole body disappears while
+    Hamedes_MouthLive keeps talking in mid-air. Fix: copy every mouth_* fcurve from the body's
+    shape keys onto Hamedes_MouthLive (dropping the drivers that read the body keys), then delete
+    the body's mouth_* fcurves and hold those keys at 0.0. cheeks_stuffed stays on the body.
+    Call after all lip-sync / expression keying and before the Soft Body bake. Idempotent.
+    """
+    body = body or bpy.data.objects[BODY_NAME]
+    live = live or bpy.data.objects.get(LIVE_MOUTH_NAME)
+    if live is None or body.data.shape_keys is None or live.data.shape_keys is None:
+        return {"moved": 0, "live": live is not None}
+    src = body.data.shape_keys
+    dst = live.data.shape_keys
+    for k in MOUTH_KEYS:
+        if k in dst.key_blocks:
+            try:
+                dst.key_blocks[k].driver_remove("value")
+            except (TypeError, RuntimeError):
+                pass
+    moved = 0
+    sad = src.animation_data
+    if sad and sad.action:
+        dad = dst.animation_data or dst.animation_data_create()
+        for fc in list(sad.action.fcurves):
+            dp = fc.data_path
+            if not (dp.startswith('key_blocks["mouth_') and dp.endswith('"].value')):
+                continue
+            name = dp[len('key_blocks["'):-len('"].value')]
+            if name not in dst.key_blocks:
+                sad.action.fcurves.remove(fc)
+                continue
+            if dad.action is None:
+                dad.action = bpy.data.actions.new(LIVE_MOUTH_NAME + "MouthAction")
+            for old in [c for c in dad.action.fcurves if c.data_path == dp and c.array_index == fc.array_index]:
+                dad.action.fcurves.remove(old)
+            new = dad.action.fcurves.new(dp, index=fc.array_index)
+            new.keyframe_points.add(len(fc.keyframe_points))
+            for a, b in zip(fc.keyframe_points, new.keyframe_points):
+                b.co = a.co
+                b.interpolation = a.interpolation
+                b.handle_left_type = a.handle_left_type
+                b.handle_right_type = a.handle_right_type
+                b.handle_left = a.handle_left
+                b.handle_right = a.handle_right
+            new.update()
+            sad.action.fcurves.remove(fc)
+            moved += 1
+        # Blender 4.4+ slotted actions: bind the slot or the copied curves never evaluate.
+        if moved and hasattr(dad, "action_slot") and dad.action_slot is None and len(dad.action.slots):
+            dad.action_slot = dad.action.slots[0]
+    for kb in src.key_blocks:
+        if kb.name.startswith("mouth_"):
+            kb.value = 0.0
+    for kb in dst.key_blocks:
+        if kb.name in MOUTH_KEYS and not (dst.animation_data and dst.animation_data.action and
+                                          any(c.data_path == 'key_blocks["%s"].value' % kb.name for c in dst.animation_data.action.fcurves)):
+            kb.value = 1.0 if kb.name == "mouth_deadpan" else 0.0
+    print("[lipsync] moved %d mouth fcurves from %s to %s (body mouth keys held at 0)" % (moved, body.name, live.name), flush=True)
+    return {"moved": moved, "live": True}
+
+
 # ------------------------------------------------------------------ WAV analysis
 def read_wav_mono(path):
     """Read a PCM WAV (8/16/24/32-bit, any channel count) -> (float32 mono samples in [-1, 1], sample_rate)."""
