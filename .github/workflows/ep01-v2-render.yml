@@ -208,3 +208,32 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/review
           retention-days: 14
+
+  issue-comment:
+    needs: mux
+    if: success() && github.ref == 'refs/heads/preview/ep01-v2'
+    permissions:
+      actions: read
+      issues: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: context.runId });
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: context.runId });
+            const artifact = artifacts.data.artifacts.find(a => a.name === 'ep01-v2-review-mp4' && !a.expired);
+            if (!artifact) throw new Error('ep01-v2-review-mp4 artifact was not published');
+            const marker = `<!-- ep01-v2-review-mp4-${context.runId}-${run.data.run_attempt} -->`;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: 1 });
+            if (comments.some(c => c.user.login === 'github-actions[bot]' && c.body?.includes(marker))) return;
+            const body = [
+              '[Freemilk] Episode 1 v2 review MP4 is ready on `preview/ep01-v2`.',
+              `[Actions run](${run.data.html_url}) · [ep01-v2-review-mp4 artifact](${run.data.html_url}/artifacts/${artifact.id})`,
+              'The mux validated the final H.264/AAC MP4 under 35 MB. The artifact also includes the review sheet and report.',
+              'This is an Actions artifact only: `main` is untouched and no MP4 was committed. Ben and the Director can download it for review.',
+              marker
+            ].join('\n\n');
+            const result = await github.rest.issues.createComment({ owner, repo, issue_number: 1, body });
+            core.info(result.data.html_url);

@@ -109,7 +109,8 @@ for sample in samples:
         cage_meshes = [obj for obj in cage.children_recursive if obj.type == 'MESH']
         assert any(obj.name == 'Cage_FrontBars' for obj in cage_meshes), (label, 'front bars missing')
         assert any(obj.name.startswith('Cage_Bars_Frame') for obj in cage_meshes), (label, 'side/rear cage frame missing')
-        assert_in_frame(label, camera, mesh_corners(cage_meshes), margin=.06)
+        cage_coords = assert_in_frame(label, camera, mesh_corners(cage_meshes), margin=.06)
+        cage_right = max(point.x for point in cage_coords)
         for name in ('Benny_Rig', 'Lorenza_Rig'):
             sitter = bpy.data.objects[name]
             thigh = sitter.pose.bones.get('thigh_L') or sitter.pose.bones.get('upper_leg_L')
@@ -119,6 +120,21 @@ for sample in samples:
             assert abs(shin.rotation_euler.x - builder.D(76)) < .02, (label, name, 'shin is not in seated pose')
             assert any((sitter.pose.bones.get(bone) and sitter.pose.bones[bone].rotation_euler.x < 0)
                        for bone in ('spine', 'chest')), (label, name, 'torso is not leaning back')
+            if name == 'Lorenza_Rig':
+                lor_head = bone_point(sitter, 'head')
+                lor_chest = bone_point(sitter, 'chest')
+                if lor_chest is None:
+                    lor_chest = bone_point(sitter, 'spine')
+                assert lor_head is not None and lor_chest is not None, (label, name, 'head/chest bones missing')
+                assert_in_frame(label, camera, [lor_head, lor_chest], margin=.05)
+                lor_screen = projected(camera, lor_head)
+                assert lor_screen.x > cage_right + .005, (label, 'Lorenza is still hidden behind the cage', lor_screen.x, cage_right)
+            else:
+                mug = bpy.data.objects['Benny_Coffee_Root']
+                hand = bone_point(sitter, 'hand_R')
+                assert hand is not None and (hand-mug.matrix_world.translation).length < .24, (label, 'Benny mug is not in his right hand')
+                mug_meshes = [obj for obj in mug.children_recursive if obj.type == 'MESH']
+                assert_in_frame(label, camera, mesh_corners(mug_meshes), margin=.04)
         dog = bpy.data.objects['barkimedes_rig']
         dog_head = bone_point(dog, 'head')
         dog_bone = bpy.data.objects['Barkimedes_Bone_Root']
@@ -136,7 +152,7 @@ for sample in samples:
         assert points, (label, 'Benny framing bones missing')
         mug = bpy.data.objects['Benny_Coffee_Root']
         hand = bone_point(rig, 'hand_R')
-        assert hand is not None and (hand-mug.matrix_world.translation).length < .75, (label, 'Benny mug is not held near his right hand')
+        assert hand is not None and (hand-mug.matrix_world.translation).length < .24, (label, 'Benny mug is not in his right hand')
         mug_meshes = [obj for obj in mug.children_recursive if obj.type == 'MESH']
         points.extend(mesh_corners(mug_meshes))
         assert_in_frame(label, camera, points, margin=.05)
@@ -161,7 +177,7 @@ for sample in samples:
             rotation_delta, location_delta, _, _ = pose_delta(head_bone, frame, max(scene.frame_start, frame-2))
             assert rotation_delta >= builder.D(1.5) or location_delta >= .01, (label, 'Barkimedes head is not bobbing onto the bone', rotation_delta, location_delta)
             bone_distance = (head - bone.matrix_world.translation).length
-            assert bone_distance <= .85, (label, 'chewing bone is not near Barkimedes head', bone_distance)
+            assert bone_distance <= .45, (label, 'chewing bone is not near Barkimedes muzzle', bone_distance)
         elif label == 'fact-05-before-bark':
             assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should remain normal before the bark', [eye.scale[:] for eye in eyes])
         else:

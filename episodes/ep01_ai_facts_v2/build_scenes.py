@@ -284,18 +284,30 @@ def sit_character(rig, cup, start, end):
             torso.keyframe_insert('rotation_euler',frame=start)
             torso.keyframe_insert('rotation_euler',frame=end)
     if cup is not None:
+        hand=bones.get('hand_R')
+        if hand:
+            bpy.context.view_layer.update()
+            grip=hand.matrix.translation.copy()
+            cup.location=(grip.x,grip.y-.05,grip.z+.025)
         base=cup.location.copy()
+        cup.keyframe_insert('location',frame=start)
+        cup.keyframe_insert('location',frame=end)
         for lift in (start+5, start+48):
             if lift > end-10:
                 continue
             for frame, height in ((lift-4,0),(lift,.20),(lift+7,.20),(lift+13,0)):
                 if frame < start or frame > end:
                     continue
-                cup.location=(base.x,base.y,base.z+height)
-                cup.keyframe_insert('location',frame=frame)
                 if lower:
                     lower.rotation_euler=(D(-48-30*(height>0)),0,D(-12))
                     lower.keyframe_insert('rotation_euler',frame=frame)
+                if hand:
+                    bpy.context.view_layer.update()
+                    grip=hand.matrix.translation.copy()
+                    cup.location=(grip.x,grip.y-.05,grip.z+.025)
+                else:
+                    cup.location=(base.x,base.y,base.z+height)
+                cup.keyframe_insert('location',frame=frame)
 
 
 def add_bone_prop(rig):
@@ -350,14 +362,18 @@ def pose_barkimedes(rig, start, end, bark, bone):
     for k,frame in enumerate(range(start,chew_end+1,6)):
         chew=1 if k%2==0 else 0
         if head:
-            head.rotation_euler=(head_base_rotation.x+D(-7-11*chew),
+            head.rotation_euler=(head_base_rotation.x+D(-2-8*chew),
                                  head_base_rotation.y+D(1.5*math.sin(frame*.12)),
-                                 head_base_rotation.z+D(-3+4*chew))
-            head.location=(head_base_location.x,head_base_location.y-.055*chew,
-                           head_base_location.z-.025*chew)
+                                 head_base_rotation.z+D(-2+3*chew))
+            head.location=(head_base_location.x,head_base_location.y,
+                           head_base_location.z+.045-.025*chew)
             head.keyframe_insert('rotation_euler',frame=frame)
             head.keyframe_insert('location',frame=frame)
-        bone.location=(bone_base.x,bone_base.y-.055*chew,bone_base.z+.025*chew)
+            bpy.context.view_layer.update()
+            muzzle=head.matrix.translation.copy()
+            bone.location=(muzzle.x+.02,muzzle.y-.12,muzzle.z-.07)
+        else:
+            bone.location=bone_base
         bone.keyframe_insert('location',frame=frame)
     for frame in range(start,chew_end+1,5):
         swing=math.sin((frame-start)*.55)
@@ -395,12 +411,17 @@ def pose_barkimedes(rig, start, end, bark, bone):
                 if recovery_frame<=end:
                     brow.location=brow_base; brow.keyframe_insert('location',frame=recovery_frame)
                     brow.keyframe_insert('location',frame=end)
+        bone_pre_bark=bone_base.copy()
         if head:
-            head.rotation_euler=(head_base_rotation.x+D(-7),head_base_rotation.y,
-                                 head_base_rotation.z+D(-3))
-            head.location=head_base_location
+            head.rotation_euler=(head_base_rotation.x+D(-2),head_base_rotation.y,
+                                 head_base_rotation.z+D(-2))
+            head.location=(head_base_location.x,head_base_location.y,
+                           head_base_location.z+.045)
             head.keyframe_insert('rotation_euler',frame=pre_bark)
             head.keyframe_insert('location',frame=pre_bark)
+            bpy.context.view_layer.update()
+            muzzle=head.matrix.translation.copy()
+            bone_pre_bark=(muzzle.x+.02,muzzle.y-.12,muzzle.z-.07)
             head.rotation_euler=(head_base_rotation.x+D(-32),head_base_rotation.y+D(5),
                                  head_base_rotation.z+D(-8))
             head.location=(head_base_location.x,head_base_location.y-.02,
@@ -410,9 +431,10 @@ def pose_barkimedes(rig, start, end, bark, bone):
             head.keyframe_insert('rotation_euler',frame=hold_frame)
             head.keyframe_insert('location',frame=hold_frame)
             if recovery_frame<=end:
-                head.rotation_euler=(head_base_rotation.x+D(-7),head_base_rotation.y,
-                                     head_base_rotation.z+D(-3))
-                head.location=head_base_location
+                head.rotation_euler=(head_base_rotation.x+D(-2),head_base_rotation.y,
+                                     head_base_rotation.z+D(-2))
+                head.location=(head_base_location.x,head_base_location.y,
+                               head_base_location.z+.045)
                 head.keyframe_insert('rotation_euler',frame=recovery_frame)
                 head.keyframe_insert('location',frame=recovery_frame)
                 head.keyframe_insert('rotation_euler',frame=end)
@@ -422,13 +444,13 @@ def pose_barkimedes(rig, start, end, bark, bone):
             if recovery_frame<=end:
                 body.rotation_euler=(D(58),0,0); body.keyframe_insert('rotation_euler',frame=recovery_frame)
                 body.keyframe_insert('rotation_euler',frame=end)
-        bone.location=(bone_base.x,bone_base.y-.055,bone_base.z+.025)
+        bone.location=bone_pre_bark
         bone.keyframe_insert('location',frame=pre_bark)
-        bone.location=(bone_base.x,bone_base.y-.10,bone_base.z+.035)
+        bone.location=bone_base
         bone.keyframe_insert('location',frame=bark)
         bone.keyframe_insert('location',frame=hold_frame)
         if recovery_frame<=end:
-            bone.location=bone_base; bone.keyframe_insert('location',frame=recovery_frame)
+            bone.keyframe_insert('location',frame=recovery_frame)
             bone.keyframe_insert('location',frame=end)
 
 
@@ -460,7 +482,7 @@ def build_room(clip):
     assert bpy.data.objects.get('Cage_FrontBars') is not None
     benny=bpy.data.objects['Benny_Rig']; lorenza=bpy.data.objects['Lorenza_Rig']; bark_rig=bpy.data.objects['barkimedes_rig']; hamedes=bpy.data.objects['Hamedes_Rig']
     benny.location=(-.50,.70,-.34); benny.rotation_euler=(0,0,D(16))
-    lorenza.location=(.13,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
+    lorenza.location=(.70,.72,-.34); lorenza.rotation_euler=(0,0,D(-10))
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
@@ -499,7 +521,7 @@ def build_room(clip):
     scene.collection.objects.link(cam); scene.camera=cam
     wide=((.12,-3.12,1.14),(.12,.30,.93),30)
     benny_shot=((-.35,-1.55,1.18),(-.50,.72,.95),38)
-    bark_shot=((-.12,-1.80,.42),(-.12,-.58,.34),42)
+    bark_shot=((-.42,-1.80,.28),(-.12,-.58,.36),42)
     set_camera(cam,1,*wide)
     if b['i']==0:
         set_camera(cam,6,*wide); set_camera(cam,22,*benny_shot); set_camera(cam,n,*benny_shot)
