@@ -427,8 +427,8 @@ def build_room(clip):
     bark_rig.location=(-.12,-.22,0); bark_rig.rotation_euler=(0,0,D(-8))
     for rig in (benny,lorenza,bark_rig,hamedes):
         for pb in rig.pose.bones: pb.rotation_mode='XYZ'
-    benny_cup=add_coffee_mug('Benny_Coffee',benny,(.24,-.18,.82))
-    lorenza_cup=add_coffee_mug('Lorenza_Coffee',lorenza,(.24,-.18,.82))
+    benny_cup=add_coffee_mug('Benny_Coffee',benny,(-.24,-.18,.82))
+    lorenza_cup=add_coffee_mug('Lorenza_Coffee',lorenza,(-.24,-.18,.82))
     sit_character(benny,benny_cup,1,n)
     sit_character(lorenza,lorenza_cup,1,n)
     # Lorenza never speaks: closed, quiet smile only.

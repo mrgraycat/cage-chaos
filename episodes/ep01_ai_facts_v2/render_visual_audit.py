@@ -108,7 +108,14 @@ for sample in samples:
             assert abs(shin.rotation_euler.x - builder.D(76)) < .02, (label, name, 'shin is not in seated pose')
             assert any((sitter.pose.bones.get(bone) and sitter.pose.bones[bone].rotation_euler.x < 0)
                        for bone in ('spine', 'chest')), (label, name, 'torso is not leaning back')
-        print(f'[framing check] {label}: four-sided cage inside 6% margin; Benny and Lorenza seated', flush=True)
+        dog = bpy.data.objects['barkimedes_rig']
+        dog_head = bone_point(dog, 'head')
+        dog_bone = bpy.data.objects['Barkimedes_Bone_Root']
+        assert dog_head is not None, (label, 'Barkimedes head bone missing')
+        assert_in_frame(label, camera, [dog_head, dog_bone.matrix_world.translation], margin=.02)
+        dog_facing = dog.matrix_world.to_3x3() @ Vector((0,-1,0))
+        assert dog_facing.normalized().dot((camera.matrix_world.translation-dog_head).normalized()) > .70, (label, 'Barkimedes face must read in the wide')
+        print(f'[framing check] {label}: four-sided cage inside 6% margin; seated cameos and Barkimedes face/bone visible', flush=True)
     elif clip['kind'] == 'room' and label in ROOM_BENNY_PUNCH_LABELS:
         camera = cc.active_camera_at(scene, frame)
         assert camera and camera.name == 'Cam_LivingRoom_Cameo', (label, camera.name if camera else None)
@@ -117,6 +124,8 @@ for sample in samples:
         points = [point for point in points if point is not None]
         assert points, (label, 'Benny framing bones missing')
         mug = bpy.data.objects['Benny_Coffee_Root']
+        hand = bone_point(rig, 'hand_R')
+        assert hand is not None and (hand-mug.matrix_world.translation).length < .75, (label, 'Benny mug is not held near his right hand')
         mug_meshes = [obj for obj in mug.children_recursive if obj.type == 'MESH']
         points.extend(mesh_corners(mug_meshes))
         assert_in_frame(label, camera, points, margin=.05)
@@ -136,12 +145,17 @@ for sample in samples:
         eyes = [eye for eye in eyes if eye is not None]
         assert eyes, (label, 'Barkimedes eye bones missing')
         jaw_bones = [pb for pb in rig.pose.bones if 'jaw' in pb.name.lower() or 'mouth' in pb.name.lower()]
+        mouth_keys = [key for obj in bpy.data.objects if obj.type == 'MESH' and obj.data.shape_keys
+                      for key in obj.data.shape_keys.key_blocks
+                      if any(token in key.name.lower() for token in ('chew', 'jaw', 'mouth_open', 'mouth open'))]
+        jaw_angle = max((abs(jaw.rotation_euler.x) for jaw in jaw_bones), default=0)
+        mouth_value = max((key.value for key in mouth_keys), default=0)
         if label in ('fact-05-mid-chew', 'fact-05-before-bark'):
             assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should be normal while chewing', [eye.scale[:] for eye in eyes])
-            assert jaw_bones and max(abs(jaw.rotation_euler.x) for jaw in jaw_bones) >= builder.D(1), (label, 'no visible chew motion')
+            assert jaw_angle >= builder.D(1) or mouth_value >= .1, (label, 'no visible chew motion')
         else:
             assert all(eye.scale.x >= 1.5 for eye in eyes), (label, 'bark reaction eyes are not enlarged', [eye.scale[:] for eye in eyes])
-            assert jaw_bones and max(abs(jaw.rotation_euler.x) for jaw in jaw_bones) >= builder.D(8), (label, 'bark mouth is not open')
+            assert jaw_angle >= builder.D(8) or mouth_value >= .5, (label, 'bark mouth is not open')
         print(f'[framing check] {label}: frontal face and bone visible; eye/mouth pose verified', flush=True)
     path = out / f'{clip_id}__{label}.png'
     scene.render.filepath = str(path)
