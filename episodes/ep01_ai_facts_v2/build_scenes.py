@@ -208,14 +208,20 @@ def build_cage(clip, bake=True):
                 m.name = 'CUT_Cam_Wide'
         scene.camera = wide
         print('[staging] back-bar clip framed on Cam_Wide so Hamedes stays clear of the wheel', flush=True)
-    if b['i'] in (2,8):
-        # Center Hamedes on the opening Medium through the cuts without changing the camera table.
-        medium = cams['Cam_Medium']
-        track = medium.constraints.new('DAMPED_TRACK')
-        track.target = arm
-        track.subtarget = 'belly'
-        track.track_axis = 'TRACK_NEGATIVE_Z'
-        print('[staging] opening Medium tracks Hamedes so lines 2 and 8 stay centered', flush=True)
+    if b['i'] in (2,8,9):
+        # Keep the Medium opener on lines 2 and 8, then cut wide for wheel clearance.
+        wide = cams['Cam_Wide']
+        opening = cams['Cam_Medium'] if b['i'] in (2,8) else wide
+        scene.camera = opening
+        for marker in scene.timeline_markers:
+            if marker.camera:
+                marker.camera = opening if marker.frame == 1 else wide
+                marker.name = 'CUT_' + marker.camera.name
+        for camera in {opening, wide}:
+            track = camera.constraints.new('DAMPED_TRACK')
+            track.target = arm
+            track.subtarget = 'belly'
+            track.track_axis = 'TRACK_NEGATIVE_Z'
     # One punch-in per clip, timed to the close-up rather than to a hard cut.
     closeups = [f for f,a in camera_sequence(b,n,first) if a=='CloseUp']
     if closeups:
