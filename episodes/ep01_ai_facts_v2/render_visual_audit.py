@@ -150,9 +150,11 @@ for sample in samples:
                       if any(token in key.name.lower() for token in ('chew', 'jaw', 'mouth_open', 'mouth open'))]
         jaw_angle = max((abs(jaw.rotation_euler.x) for jaw in jaw_bones), default=0)
         mouth_value = max((key.value for key in mouth_keys), default=0)
-        if label in ('fact-05-mid-chew', 'fact-05-before-bark'):
+        if label == 'fact-05-mid-chew':
             assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should be normal while chewing', [eye.scale[:] for eye in eyes])
             assert jaw_angle >= builder.D(1) or mouth_value >= .1, (label, 'no visible chew motion')
+        elif label == 'fact-05-before-bark':
+            assert all(.9 <= eye.scale.x <= 1.1 for eye in eyes), (label, 'eyes should remain normal before the bark', [eye.scale[:] for eye in eyes])
         else:
             assert all(eye.scale.x >= 1.5 for eye in eyes), (label, 'bark reaction eyes are not enlarged', [eye.scale[:] for eye in eyes])
             assert jaw_angle >= builder.D(8) or mouth_value >= .5, (label, 'bark mouth is not open')

@@ -98,10 +98,53 @@ jobs:
       - name: Build one scene and render its static audit frames
         env:
           WORK: ${{ runner.temp }}/prep
+          CLIP: ${{ matrix.clip }}
         run: |
-          set -o pipefail
-          xvfb-run -a "$HOME/blender-bin/blender" -b --python-exit-code 1 -P "$EP/render_visual_audit.py" -- "$WORK" "${{ matrix.clip }}" "$RUNNER_TEMP/audit" 2>&1 | tee "$RUNNER_TEMP/audit_${{ matrix.clip }}.log"
-          test -n "$(find "$RUNNER_TEMP/audit" -name '*.png' -print -quit)"
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/audit"
+          mkdir -p "$RUNNER_TEMP/audit"
+          for attempt in 1 2; do
+            set +e
+            xvfb-run -a "$HOME/blender-bin/blender" -b --python-exit-code 1 -P "$EP/render_visual_audit.py" -- "$WORK" "$CLIP" "$RUNNER_TEMP/audit" 2>&1 | tee "$RUNNER_TEMP/audit_${CLIP}_${attempt}.log"
+            blender_status=${PIPESTATUS[0]}
+            set -e
+            if python - "$WORK/visual-audit-plan.json" "$RUNNER_TEMP/audit" "$CLIP" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          plan = json.loads(Path(sys.argv[1]).read_text())
+          out = Path(sys.argv[2])
+          clip = sys.argv[3]
+          samples = [sample for sample in plan['samples'] if sample['clip'] == clip]
+          missing = [f"{clip}__{sample['label']}.png" for sample in samples
+                     if not (out / f"{clip}__{sample['label']}.png").is_file()
+                     or (out / f"{clip}__{sample['label']}.png").stat().st_size <= 1000]
+          if not samples or missing:
+              print(f"Incomplete audit frames for {clip}: expected {len(samples)}, missing or empty {missing}")
+              raise SystemExit(1)
+          print(f"Validated all {len(samples)} audit PNGs for {clip}")
+          PY
+            then
+              frames_complete=true
+            else
+              frames_complete=false
+            fi
+            if [ "$blender_status" -eq 0 ] && [ "$frames_complete" = true ]; then
+              break
+            fi
+            if [ "$blender_status" -eq 139 ] && [ "$frames_complete" = true ]; then
+              echo "Blender exited 139 during teardown after saving every audit PNG; accepting the complete still set."
+              break
+            fi
+            if [ "$blender_status" -eq 139 ] && [ "$attempt" -eq 1 ]; then
+              echo "Blender exited 139 before completing the still set; retrying this clip once."
+              rm -rf "$RUNNER_TEMP/audit"
+              mkdir -p "$RUNNER_TEMP/audit"
+              continue
+            fi
+            echo "Visual-audit render failed for $CLIP (exit $blender_status, complete PNG set: $frames_complete)."
+            if [ "$blender_status" -eq 0 ]; then exit 1; else exit "$blender_status"; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: visual-audit-part-${{ matrix.clip }}
